@@ -1,12 +1,15 @@
-# Ketentuan Fase 10 - Dokumentasi, Bukti, dan Persiapan Presentasi
+# Ketentuan Fase 11A - Idempotency Key pada Checkout
 
 Instruksi rinci untuk fase yang sedang dikerjakan. File ini ditimpa setiap ganti fase atau sesi.
 
-Ini fase terakhir. Tidak ada fitur baru. Tujuannya: repositori bersih, dokumen sinkron dengan kode, bukti tersimpan permanen di repositori, skenario demo siap, dan self-review yang jujur.
+Fase 11 adalah peningkatan setelah seluruh Fase 1-10 selesai, dipecah dua sesi:
 
-Kerjakan HANYA Fase 10. Jangan mengubah logika aplikasi (backend maupun frontend). Jika menemukan bug atau ketidaksesuaian antara dokumen dan kode, **laporkan** dan perbaiki dokumennya bila kode yang benar. Perbaikan kode hanya untuk temuan Critical atau High di self-review, dengan commit `fix(...)` sendiri dan tes yang membuktikannya.
+- **11A (sesi ini):** idempotency key pada `POST /api/orders` (backend, frontend, tes, bukti konkurensi).
+- 11B: Docker Compose (dikerjakan nanti, JANGAN dikerjakan sekarang).
 
-Bagian dokumen yang relevan: seluruh dokumen di `markdown/` (fase ini menyinkronkannya), terutama `TASKS.md` Fase 10 dan Definition of Done, `CODE_REVIEW.md`, `RULES.md` bagian 6, 7, 8.
+Tujuan 11A: **klik ganda, retry setelah jaringan putus, atau request ganda yang lolos dari UI tidak boleh membuat transaksi ganda**. Ini menyentuh inti checkout, jadi semua aturan transaksi di `RULES.md` bagian 2 tetap berlaku penuh dan seluruh tes yang sudah ada harus tetap lulus TANPA diubah.
+
+Bagian dokumen yang relevan: `REQUIREMENTS.md` bagian 4, 5.4, 7, 8. `PRD.md` bagian 1, 3.1, 3.2, 4. `ARCHITECTURE.md` bagian 6.1, 9. `RULES.md` bagian 2, 3, 7.
 
 Jika isi file ini bertentangan dengan dokumen di `markdown/`, hentikan pekerjaan dan tanyakan dulu.
 
@@ -14,98 +17,102 @@ Jika isi file ini bertentangan dengan dokumen di `markdown/`, hentikan pekerjaan
 
 1. Commit TERPISAH perubahan milik pemilik proyek (`markdown/ketentuan.md`) dengan pesan `docs: update phase instructions`. Jangan mengubah isinya.
 2. Pastikan `php artisan test`, `npm run lint`, `npm run build` lulus.
-3. **Pesan 409, buktikan dengan keluaran asli.** Laporan 8B (respons server nyata) menulis "satu atau **beberapa** barang", sedangkan laporan 8C dan 9 menyebut "satu atau **lebih**", dan instruksi sebelumnya untuk menampilkan hasil `grep` tidak dipenuhi. Jalankan dan TAMPILKAN keluarannya:
-   `grep -rn "satu atau" backend/app backend/tests frontend/src markdown/`
-   lalu satu request nyata yang memicu 409 dan salin `error.message` apa adanya. Samakan `REQUIREMENTS.md` (dan teks lain yang menyalin kalimat itu) dengan yang BENAR-BENAR dikembalikan server. Commit `docs: align 409 message with server` bila ada perubahan.
-4. **Port database.** Laporkan nilai `DB_PORT` di `backend/.env.example` dan `phpunit.xml`. Cluster dev berjalan di port 5433 pada `/tmp`, sedangkan PostgreSQL sistem memakai 5432. Jangan mengubah konfigurasi lingkungan mesin. Untuk README, port harus ditulis sebagai nilai yang dapat diubah, dengan default standar PostgreSQL 5432.
+3. Laporkan isi `backend/config/cors.php` yang relevan (`allowed_headers`, `exposed_headers`, `allowed_origins`). Browser hanya boleh mengirim header `Idempotency-Key` bila diizinkan, dan hanya boleh membaca header `Idempotent-Replayed` bila diekspos.
+4. Tambahkan bagian **Fase 11** di `markdown/TASKS.md` (perubahan dokumen ini DISETUJUI): sub-bagian 11A berisi tugas-tugas di bawah dalam bentuk kotak `[ ]`, dan 11B berisi tugas Docker Compose (kotak kosong, ringkas: `Dockerfile` backend, `Dockerfile` frontend, `docker-compose.yml` dengan PostgreSQL ber-volume, perintah satu langkah, README, uji dari nol). Commit `docs: add phase 11 tasks`.
 
 ## KEPUTUSAN DESAIN (sudah ditetapkan, ikuti dan sebutkan di laporan)
 
-1. **Lokasi dokumen konteks tetap `markdown/`** (mengikuti struktur contoh dosen). Jangan menyalin ke root. README di root menjadi penunjuk ke dokumen tersebut.
-2. **Bukti permanen disimpan di repositori** pada folder `evidence/` di root (log di `/tmp` akan hilang). Perbarui pohon direktori di `ARCHITECTURE.md` agar memuat `evidence/` dan `markdown/DEMO.md`.
-3. **Tidak ada rahasia di bukti.** Sebelum commit, periksa seluruh isi `evidence/` dengan `grep -rniE "token|password|bearer|secret" evidence/` dan sunting (ganti dengan `[REDACTED]`) bila ada.
-4. **Self-review harus berbasis bukti.** `CODE_REVIEW.md` diisi dengan menelusuri kode sungguhan, bukan menyetujui semua kotak. Setiap kotak yang dicentang harus punya rujukan singkat `file:baris` atau nama tes. Kotak yang tidak dapat dibuktikan dibiarkan kosong dengan catatan.
-5. **Berkas proses milik pemilik** (`markdown/ketentuan.md`, `markdown/prompt.txt`, `AGENTS.md`) tidak diubah, tidak dihapus, dan tidak dihitung sebagai "file tidak terpakai". Pemilik yang menentukan apakah disertakan.
+1. **Header, opsional di API.** Klien mengirim `Idempotency-Key: <nilai>` pada `POST /api/orders`. Tanpa header, checkout berjalan persis seperti sekarang (kompatibel mundur). Frontend SELALU mengirimnya.
+2. **Format nilai:** 16 sampai 64 karakter dari `A-Z a-z 0-9 _ -` (UUID v4 memenuhi). Format salah => 422 `VALIDATION_ERROR` dengan `details.idempotency_key`. Hanya header yang dipakai; field `idempotency_key` di body diabaikan.
+3. **Cakupan per pengguna:** unik pada pasangan (`user_id`, `key`). Pengguna berbeda dengan key sama tidak saling mempengaruhi.
+4. **Sidik jari permintaan (`request_hash`):** SHA-256 dari bentuk kanonik payload: `payment_method`, `amount_paid` (hanya bila CASH, dinormalkan ke integer), dan `items` yang SUDAH digabung per `item_id` dan diurutkan `item_id` menaik (`[{item_id, quantity}]`). Karena itu urutan baris dan baris duplikat tidak mengubah sidik jari. Channel tidak ikut (diturunkan dari role dan sudah tercakup per pengguna).
+5. **Hasil yang disimpan hanya yang SUKSES.** Kegagalan (409, 404, 422, atau error lain) tidak menyimpan apa pun, sehingga mengulang dengan key yang sama setelah stok tersedia akan dieksekusi ulang secara normal.
+6. **Replay:** key sama + sidik jari sama setelah transaksi sukses => kembalikan order ASLI (tanpa menghitung ulang, tanpa mengubah stok) dengan HTTP **201**, badan identik dengan respons pertama, ditambah header `Idempotent-Replayed: true`. Respons pertama tidak memiliki header itu.
+7. **Key sama dengan sidik jari berbeda** => **422** dengan `error.code = "IDEMPOTENCY_KEY_MISMATCH"`, pesan Indonesia (misalnya "Idempotency key sudah dipakai untuk permintaan yang berbeda."). Tidak ada perubahan data.
+8. **Atomik dan aman paralel (inti desain):** catatan key ditulis di dalam transaksi checkout yang SAMA, sebagai langkah PERTAMA di dalam callback transaksi, SEBELUM penguncian barang:
+   - `insertOrIgnore` ke `idempotency_keys` (`INSERT ... ON CONFLICT (user_id, key) DO NOTHING`) mengembalikan jumlah baris.
+   - Terbuat (1): lanjut checkout normal. Di akhir transaksi, isi `order_id` pada catatan itu.
+   - Sudah ada (0): PostgreSQL menunggu transaksi lain yang memegang key itu selesai. Bila yang lain commit, baca catatan committed itu lalu terapkan keputusan nomor 6/7. Bila yang lain rollback (misalnya 409), `insertOrIgnore` akan berhasil dan checkout berjalan normal.
+   - Karena catatan key dan order di-commit atau di-rollback bersama, tidak ada status "sedang diproses" yang bisa menggantung, dan satu key tidak mungkin menghasilkan dua order.
+   - Karena key diklaim sebelum kunci barang, dua request dengan key sama tidak pernah saling menunggu sambil memegang kunci barang (tidak menambah risiko deadlock).
+   - DILARANG menangkap `UniqueConstraintViolation` untuk logika ini (di PostgreSQL itu membuat transaksi aborted). Gunakan `insertOrIgnore`.
+9. **Tanpa kedaluwarsa (TTL) pada fase ini.** Catatan disimpan selamanya. Catat sebagai batasan yang diketahui di `CODE_REVIEW.md`.
+10. **Klien menghasilkan key per "niat checkout":** key baru dibuat saat checkout pertama. Key yang sama dipakai ulang HANYA bila percobaan sebelumnya berakhir `NETWORK_ERROR` (hasil tak pasti) dan payload tidak berubah. Setiap respons definitif dari server (sukses maupun 4xx/5xx yang membawa respons) atau perubahan keranjang/pembayaran membuat key berikutnya baru.
 
-## FASE 10
+## FASE 11A
 
-### A. Kebersihan repositori
-- Jalankan `git ls-files` dan periksa: tidak ada `.env`, `node_modules`, `vendor`, `dist`, `__pycache__`, file `.log`, atau database terlacak. Perbaiki `.gitignore` bila perlu.
-- Cari kode mati dan sisa debug: `grep -rnE "dd\(|dump\(|var_dump|console\.log|TODO|FIXME" backend/app backend/routes backend/database frontend/src scripts` dan laporkan setiap temuan beserta tindakannya.
-- Cari kata sandi atau rahasia tertulis: `git grep -nIE "password\s*=|secret|api[_-]?key" -- . ':!*.lock'` dan jelaskan tiap temuan (yang sah, misalnya nama variabel atau placeholder, harus ditandai sah).
-- Periksa file atau komponen yang tidak dirujuk (misalnya export tidak terpakai) pada `frontend/src` dan `backend/app`. Hapus hanya yang jelas tidak terpakai dan lulus build serta tes sesudahnya. Commit `chore: remove unused files`.
+### Database
+- Migrasi tabel `idempotency_keys`: `id`, `user_id` (FK -> users, RESTRICT), `key` VARCHAR(64), `request_hash` CHAR(64), `order_id` (FK -> orders, RESTRICT, nullable, UNIQUE), `created_at`. `UNIQUE(user_id, key)`. CHECK panjang `key` 16..64 dan `char_length(request_hash) = 64`.
+- Jangan mengubah tabel yang sudah ada. Pastikan `migrate:rollback` dan `migrate:fresh --seed` tetap bersih.
 
-### B. Sinkronisasi dokumen (perubahan dokumen ini DISETUJUI pemilik proyek)
-Bandingkan setiap dokumen dengan kode dan tes yang ada, lalu perbaiki dokumennya. Commit `docs: final sync with implementation`. Wajib dicakup:
-- `ARCHITECTURE.md` bagian 4: pohon direktori disamakan dengan `git ls-files` (hooks, utils, components frontend, file backend yang sebenarnya, `scripts/`, `evidence/`, `markdown/DEMO.md`).
-- `ARCHITECTURE.md` bagian 10 dan `README.md`: perintah server multi-worker harus `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload` (Laravel 13 mengabaikan variabel tanpa `--no-reload`), dengan catatan Windows.
-- `REQUIREMENTS.md`: endpoint, respons, kode error, dan contoh sesuai kode (termasuk bentuk respons restock, opname, laporan, dan `details` error).
-- `PRD.md`: Acceptance Criteria dan tabel HP sesuai tes yang ada (sebut nama kelas tes bila memudahkan penelusuran).
-- `TASKS.md`: semua kotak terverifikasi tercentang. Kotak "Verifikasi manual alur tiap role dari ujung ke ujung" dan sisa kotak Fase 10 yang bergantung pemilik JANGAN dicentang.
-- `RULES.md`: ubah hanya bila praktik nyata menyimpang dari aturan tertulis (jelaskan alasannya di laporan).
-Buat tabel di laporan: dokumen, ketidaksesuaian yang ditemukan, tindakan. Ketidaksesuaian yang berasal dari bug kode dilaporkan, bukan disembunyikan lewat penyesuaian dokumen.
+### Backend
+- `IdempotencyRepository` (lapisan Repository): `claim(userId, key, requestHash): bool` (via `insertOrIgnore`), `find(userId, key)`, `attachOrder(userId, key, orderId)`. Tanpa query di Service.
+- `OrderService::checkout(User $user, array $payload, ?string $idempotencyKey = null)` mengembalikan objek hasil berisi `order` dan `replayed` (bool). Alur: bila ada key, hitung `request_hash` (keputusan nomor 4), buka `DB::transaction($callback, 3)`, `claim` sebagai langkah pertama (keputusan nomor 8), lalu ikuti alur 6.1 yang sudah ada tanpa perubahan logika di dalamnya, dan `attachOrder` sebelum commit. Cabang replay mengembalikan order dengan relasi `items` dan `user` yang sama seperti respons pertama.
+- `IdempotencyKeyMismatchException` => 422 `IDEMPOTENCY_KEY_MISMATCH`, dipetakan di handler global yang sudah ada.
+- `CheckoutRequest`: ambil header `Idempotency-Key`, validasi format (keputusan nomor 2). Tidak memakai rule `exists`.
+- `OrderController::store`: kirim key ke service, selalu status 201, tambahkan header `Idempotent-Replayed: true` hanya saat `replayed`.
+- `config/cors.php`: izinkan request header `Idempotency-Key` dan ekspos response header `Idempotent-Replayed` (tetap hanya origin klien yang dikonfigurasi).
 
-### C. README.md
-Lengkapi, ringkas dan dapat diikuti orang lain dari nol:
-- Deskripsi singkat dan tautan ke dokumen di `markdown/`.
-- Prasyarat: versi PHP dan ekstensi (termasuk `pdo_pgsql`), Composer, Node (versi minimal sesuai skrip), PostgreSQL.
-- Instalasi backend: `composer install`, salin `.env.example` ke `.env`, `php artisan key:generate`, konfigurasi database (host, port yang dapat diubah, dua database `smart_koperasi` dan `smart_koperasi_test`), `SEED_DEFAULT_PASSWORD`, `FRONTEND_URL`, `BUSINESS_TIMEZONE`.
-- Migrasi dan seeder: `php artisan migrate:fresh --seed`.
-- Menjalankan backend (mode biasa dan mode multi-worker), menjalankan frontend (`VITE_API_BASE_URL`).
-- Akun demo (email dari seeder, kata sandi dari `SEED_DEFAULT_PASSWORD`, TANPA menuliskan nilai kata sandinya).
-- Menjalankan tes backend (`php artisan test`) dan skrip konkurensi (rujuk bagian yang sudah ada).
-- Ringkasan arsitektur 3 tier dan keputusan kunci (transaksi All-or-Nothing, `FOR UPDATE` berurutan, `CHECK stock >= 0`).
-- Batasan yang diketahui (lihat bagian F, temuan yang diterima).
-Uji README: ikuti langkahnya secara harfiah pada database kosong (`migrate:fresh --seed`, jalankan backend, jalankan `curl` login) dan laporkan bila ada langkah yang gagal atau tidak jelas.
+### Frontend
+- `utils/idempotency.js`: `generateIdempotencyKey()` memakai `crypto.randomUUID()` bila tersedia, dengan cadangan berbasis `crypto.getRandomValues` (hasilnya harus memenuhi format keputusan nomor 2). Tanpa dependency baru.
+- `hooks/useIdempotencyKey.js`: menyimpan pasangan (key, tanda tangan payload). Menyediakan fungsi untuk mengambil key bagi payload tertentu (pakai ulang bila tanda tangan sama dan percobaan sebelumnya `NETWORK_ERROR`, selain itu buat baru) dan `reset()` pada respons definitif.
+- `api/orders.js`: `checkout` menerima key dan mengirimnya lewat header `Idempotency-Key`, serta mengembalikan apakah respons adalah replay (baca header `Idempotent-Replayed`).
+- `PosPage` dan `CatalogPage`: pakai hook di atas, ubah seperlunya saja (jangan merombak). Saat replay, panel sukses ditampilkan seperti biasa ditambah catatan kecil: "Transaksi ini sudah tercatat sebelumnya, tidak dihitung dua kali."
+- Ganti pesan `NETWORK_ERROR` pada kedua halaman menjadi: "Koneksi terputus. Tekan Checkout lagi tanpa mengubah keranjang, transaksi tidak akan tercatat dua kali. Jika Anda mengubah keranjang, periksa halaman Transaksi dulu."
 
-### D. Bukti permanen di `evidence/`
-Salin dan rapikan (dengan penjelasan satu kalimat di awal tiap file bila perlu) lalu commit `docs: add verification evidence`:
-- `evidence/concurrency-run-clean.txt`: keluaran lengkap skrip pada database baru (salin dari `/tmp/opencode/concurrency-main-run-3-clean.txt` bila masih ada. Jika sudah hilang, jalankan ulang skrip dan simpan keluarannya).
-- `evidence/concurrency-run-repeat.txt`: satu run lagi (jeda minimal satu menit dari run sebelumnya) untuk menunjukkan stabilitas.
-- `evidence/concurrency-negative-control.txt`: keluaran uji kontrol negatif (salin dari `/tmp/opencode/concurrency-negative-control.txt` bila ada). Jika sudah hilang, jangan mengulang di branch utama. Cukup nyatakan di `evidence/README.md` bahwa log asli hilang, atau ulangi prosedur aman di branch sementara seperti Fase 9 dan kembalikan seperti semula.
-- `evidence/sql-consistency.txt`: perintah dan hasil empat query konsistensi dari `ketentuan` Fase 9 pada database sesudah run bersih (semua harus 0 baris).
-- `evidence/sample-409.json`: satu respons 409 nyata dengan beberapa barang bermasalah.
-- `evidence/sample-stock-movements.txt`: contoh mutasi stok satu barang (penjualan POS, penjualan online, restock, opname) dari `GET /items/{id}/movements`.
-- `evidence/README.md`: daftar isi folder dan cara tiap file dihasilkan. Sebutkan juga folder `evidence/screenshots/` yang diisi pemilik secara manual (tangkapan layar panel 409 di UI, struk, laporan) dan cantumkan daftar tangkapan layar yang disarankan.
+### Skrip konkurensi (`scripts/concurrency-test.mjs`)
+Tambahkan skenario baru tanpa mengubah HP-02, HP-03, HP-04, HP-08:
 
-### E. `markdown/DEMO.md` - skenario presentasi
-Tulis naskah demo untuk sekitar 10 sampai 12 menit, berfokus pada **non happy path** (sesuai ketentuan tugas). Setiap langkah memuat: perintah atau tindakan, hasil yang diharapkan, dan satu kalimat poin bicara. Urutan:
-1. Persiapan sebelum tampil (checklist): reset database `migrate:fresh --seed`, server multi-worker (`--no-reload`), frontend berjalan, akun demo siap, tab browser per role, tabel barang seeder dengan stok awal dan harga (ambil dari seeder yang sebenarnya), dan rencana cadangan bila ada kegagalan (tangkapan layar dan `evidence/`).
-2. Konsep 70/30 dan arsitektur 3 tier (30 detik, tanpa kode).
-3. Happy path singkat: satu checkout kasir sukses beserta struk (1 menit).
-4. **HP-01 di UI:** isi keranjang kasir, habiskan stok satu barang lewat checkout online anggota (perintah `curl` atau tab anggota), tekan Checkout, tunjukkan panel 409 dan buktikan stok barang lain tidak berubah (tabel mutasi atau riwayat).
-5. **HP-02 dan HP-03 lewat skrip:** jalankan `scripts/concurrency-test.mjs` (atau tampilkan `evidence/` bila waktu terbatas) dan jelaskan hasil: tepat satu pemenang, tepat 5 dari 20.
-6. **HP-08:** pengurangan stok pada transaksi gagal ter-rollback di bawah beban.
-7. **Uji kontrol negatif:** tunjukkan `evidence/concurrency-negative-control.txt` sebagai bukti skrip mampu mendeteksi oversell.
-8. Bukti database: jalankan query konsistensi (hasil 0 baris) dan tunjukkan `CHECK stock >= 0` menolak `UPDATE` negatif.
-9. Dokumen konteks Markdown sebagai "otak" AI (REQUIREMENTS, ARCHITECTURE, RULES, TASKS) dan alur kerja per fase (1 menit).
-10. Penutup dan antisipasi pertanyaan: daftar 6 sampai 8 pertanyaan yang mungkin diajukan penguji beserta jawaban singkat berbasis bukti (misalnya: mengapa `FOR UPDATE` dan bukan optimistic locking, apa yang mencegah deadlock, mengapa 409 bukan 400, apa yang terjadi bila server mati di tengah transaksi, apa batas sistem ini).
-Sertakan perkiraan waktu per langkah.
+- **HP-09 - key sama, paralel.** Barang stok 10. 10 request IDENTIK (key sama, payload sama, kuantitas 2) dikirim serentak oleh satu pengguna. Harapan: semua 10 respons sukses 201 dengan `order.id` yang SAMA, tepat 1 respons tanpa header `Idempotent-Replayed` dan 9 dengan header itu, stok akhir 8, tepat 1 mutasi `SALE_*`, tepat 1 order.
+- **HP-10 - retry berurutan dan key dipakai ulang berbeda payload.** Kirim checkout dengan key K, lalu kirim ulang persis sama (replay, `order.id` sama, stok tidak berubah lagi). Lalu kirim key K dengan kuantitas berbeda: 422 `IDEMPOTENCY_KEY_MISMATCH`, stok tidak berubah.
 
-### F. Self-review `CODE_REVIEW.md`
-Isi `markdown/CODE_REVIEW.md` sesuai keputusan nomor 4:
-- Telusuri kode nyata untuk bagian 4.1 (Checkout), 4.2, 6, 7, dan 8 (frontend) minimal; bagian lain berdasarkan tes dan konfigurasi.
-- Setiap kotak tercentang punya rujukan `file:baris` atau nama tes.
-- Tabel temuan (bagian 10) berisi temuan NYATA dengan tingkat Critical, High, Medium, Low, termasuk batasan yang diterima. Contoh yang layak diperiksa dan dilaporkan jujur (jangan dipaksakan bila tidak ada): daftar transaksi tanpa pagination, tanpa idempotency key untuk checkout, token di `sessionStorage`, tidak ada uji otomatis UI, tidak ada pembatas laju global pada `/api` selain login, batas rentang laporan, cluster dev sementara di `/tmp`.
-- Isi bagian 11 (ringkasan) dengan jumlah temuan per tingkat dan status. Gunakan status `Approved with Changes` atau `Pending` bila masih ada Critical atau High yang belum selesai. Jangan memaksakan `Approved`.
-- Perbaiki temuan Critical atau High dengan commit `fix(...)` terpisah dan tes pembuktinya.
+Ronde default HP-09 = 5, HP-10 = 5 (dapat ditimpa `ROUNDS`). Aturan klasifikasi dan verifikasi akhir sama seperti skenario lain (stok akhir, jumlah mutasi, ledger).
 
-### G. Pemetaan Definition of Done
-Di laporan (bukan file baru), buat tabel dari 7 butir Definition of Done di `TASKS.md` ke bukti konkret (nama tes, file di `evidence/`, atau perintah) dan status (Terpenuhi, Sebagian, atau Belum). Jelaskan butir yang "Sebagian" atau "Belum" secara jujur.
+### Dokumen (perubahan dokumen ini DISETUJUI, hanya yang tercantum)
+- `REQUIREMENTS.md`: tabel `idempotency_keys` (bagian 4), perilaku header pada `POST /orders` (bagian 5.4), kode error `IDEMPOTENCY_KEY_MISMATCH` (bagian 8).
+- `PRD.md`: BR-12 (satu key = paling banyak satu order; replay mengembalikan order asli), BR-13 (hanya hasil sukses disimpan), acceptance criteria baru pada bagian 3.1, serta baris HP-09 dan HP-10 pada bagian 4.
+- `ARCHITECTURE.md` bagian 6.1: langkah 0 (klaim key di dalam transaksi sebelum kunci barang) beserta alasannya, dan pohon direktori diperbarui.
+- `RULES.md` bagian 2: tambahkan aturan bahwa catatan idempotency ditulis di transaksi yang sama dan sebelum penguncian barang, hanya hasil sukses disimpan, dan dilarang menangkap `UniqueConstraintViolation` di dalam transaksi.
+- `CODE_REVIEW.md`: hapus "tanpa idempotency key" dari batasan yang diterima, tambahkan "catatan idempotency tanpa TTL".
+- `README.md`: satu paragraf pendek tentang header `Idempotency-Key`.
+
+## TES (Feature, `smart_koperasi_test`)
+
+Seluruh tes yang sudah ada harus lulus TANPA modifikasi. Tambahkan tes baru (file baru, misalnya `IdempotencyTest.php`), dan panggil `assertStockLedgerConsistent()` di tiap tes yang mengubah stok:
+
+1. Tanpa header: checkout berjalan seperti semula, tidak ada baris di `idempotency_keys`.
+2. Dengan key: percobaan pertama 201 tanpa header `Idempotent-Replayed`. Percobaan kedua identik: 201, `order.id` dan badan sama, header `Idempotent-Replayed: true`, stok berkurang SEKALI, jumlah `orders`, `order_items`, `stock_movements` hanya bertambah sekali.
+3. Key sama dengan payload berbeda (kuantitas, item, metode pembayaran, atau `amount_paid` CASH) => 422 `IDEMPOTENCY_KEY_MISMATCH`, snapshot state tidak berubah.
+4. Dua pengguna berbeda dengan key sama => dua order terpisah.
+5. Kegagalan tidak disimpan: checkout dengan key yang berakhir 409 tidak membuat baris `idempotency_keys`. Setelah stok ditambah (restock), mengulang dengan key dan payload yang sama berhasil 201 sebagai eksekusi baru (tanpa header replay).
+6. Kegagalan di tengah transaksi (ganti binding `StockMovementRepository` agar melempar exception) => rollback penuh termasuk catatan key. Setelah binding normal, mengulang dengan key yang sama berhasil.
+7. Sidik jari kanonik: payload `[A x2, B x1]`, `[B x1, A x2]`, dan `[A x1, A x1, B x1]` dianggap identik (yang kedua dan ketiga berupa replay dari yang pertama).
+8. Format key tidak valid (terlalu pendek, terlalu panjang, karakter terlarang) => 422 dengan `details.idempotency_key`, tanpa perubahan data. Field `idempotency_key` di body diabaikan.
+9. Constraint database: `UNIQUE(user_id, key)` dan `UNIQUE(order_id)` benar-benar ditegakkan (uji insert langsung dalam transaksi bersarang/savepoint, harapkan `QueryException`).
+10. Replay mengembalikan data order ASLI walaupun harga barang diubah setelahnya (BR-05).
 
 ## VERIFIKASI (sertakan perintah dan output asli di laporan)
 
-1. `php artisan test`, `npm run lint`, `npm run build` hijau di akhir.
-2. `git status` bersih dan `git log --oneline` menampilkan seluruh commit fase ini.
-3. Keluaran pemeriksaan kebersihan (bagian A) dan pemeriksaan rahasia pada `evidence/`.
-4. Hasil uji README (langkah harfiah pada database kosong).
-5. Dry-run perintah di `DEMO.md` yang dapat dijalankan tanpa browser (login, `curl` checkout sukses dan 409, skrip konkurensi sekali jalan, query konsistensi). Laporkan bila ada perintah yang gagal dan perbaiki dokumennya.
-6. Tabel sinkronisasi dokumen (bagian B) dan tabel Definition of Done (bagian G).
+1. `php artisan test` (seluruh tes lama dan baru), `npm run lint`, `npm run build` hijau.
+2. Cek CORS dari origin klien untuk header baru dan tampilkan keluarannya:
+   `curl -i -X OPTIONS http://localhost:8000/api/orders -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,authorization,idempotency-key"`
+   Harus memuat `Access-Control-Allow-Origin: http://localhost:5173` dan mengizinkan `idempotency-key`. Tampilkan juga bahwa respons `POST /orders` memuat `Access-Control-Expose-Headers` yang menyebut `Idempotent-Replayed`.
+3. Dengan `curl`, tunjukkan: checkout dengan key (201), ulang identik (201 + header replay + `order.id` sama), key sama payload beda (422 `IDEMPOTENCY_KEY_MISMATCH`), dan stok setelahnya.
+4. Jalankan skrip konkurensi LENGKAP (semua skenario lama + HP-09 + HP-10) pada server `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload`, DUA kali berturut-turut (jeda satu menit untuk pembatas login). Semua harus lolos.
+5. **Uji kontrol negatif (WAJIB):** pada branch sementara `tmp/negative-control-idem` (JANGAN di-commit ke branch utama), matikan sementara pengecekan idempotency di service (misalnya selalu perlakukan `claim` sebagai berhasil). Jalankan HP-09. Harapan: skrip **GAGAL** (lebih dari satu order terbentuk, stok berkurang berkali-kali). Lalu kembali ke branch utama, hapus branch sementara, tunjukkan `git status` bersih dan `git diff main` kosong. Jika tetap lolos, uji tidak valid: perbaiki skrip.
+6. Query konsistensi (semua harus 0 baris): empat query dari Fase 9, ditambah:
+```sql
+SELECT k.id FROM idempotency_keys k
+LEFT JOIN orders o ON o.id = k.order_id
+WHERE k.order_id IS NULL OR o.user_id <> k.user_id;
+```
+7. Simpan keluaran skrip (dua run) dan hasil `curl` ke `evidence/` (`idempotency-concurrency-run-1.txt`, `idempotency-concurrency-run-2.txt`, `idempotency-negative-control.txt`, `idempotency-curl-demo.txt`), periksa `grep -rniE "token|password|bearer|secret" evidence/` tidak menghasilkan temuan, perbarui `evidence/README.md`, dan commit `docs: add idempotency evidence`.
+8. Laporkan perubahan nyata pada `PosPage` dan `CatalogPage` (diff ringkas). Pemeriksaan di browser dilakukan pemilik proyek.
 
 ## PENUTUP
 
-Jangan menambah fitur atau endpoint. Setelah selesai:
+Jangan mengerjakan Docker (11B), pagination, atau CI. Jangan menambah fitur lain (tanpa TTL, tanpa endpoint baru). Jangan mengubah tes lama. Setelah selesai:
 
-1. Centang kotak Fase 10 `TASKS.md` yang terverifikasi oleh opencode. Kotak yang membutuhkan pemilik (verifikasi manual di browser, latihan presentasi) tetap kosong.
-2. Pastikan semua perubahan sudah ter-commit dengan pesan sesuai bagian di atas.
-3. Laporkan ringkasan, tabel-tabel yang diminta, seluruh output verifikasi, daftar hal yang perlu dikerjakan pemilik sebelum presentasi, dan hal yang diragukan.
+1. Centang kotak 11A di `TASKS.md` yang terverifikasi.
+2. Commit dengan pesan: `feat(order): add idempotency key to checkout (phase 11a)` (migrasi, backend, frontend, tes, skrip), `docs: sync idempotency docs`, dan `docs: add idempotency evidence`.
+3. Laporkan ringkasan, keputusan, asumsi, seluruh output verifikasi, dan hal yang diragukan atau tidak sempat dikerjakan.
