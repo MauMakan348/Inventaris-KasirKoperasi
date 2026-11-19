@@ -171,6 +171,8 @@ Sistem memakai tiga tier: React client, REST API Laravel berlapis, dan
 PostgreSQL. Checkout memakai satu transaksi All-or-Nothing. Service mengunci
 baris dengan `FOR UPDATE` dalam urutan `item_id` menaik, lalu database menjaga
 `CHECK (stock >= 0)`. Harga, subtotal, dan total selalu dihitung server.
+Checkout frontend mengirim `Idempotency-Key`; retry identik mengembalikan order
+asli tanpa mengurangi stok dua kali.
 
 ## Batasan yang diketahui
 

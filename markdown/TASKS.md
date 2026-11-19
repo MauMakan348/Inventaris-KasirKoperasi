@@ -130,18 +130,18 @@
 
 ### 11A. Idempotency Key pada Checkout
 
-- [ ] Buat migrasi dan model `idempotency_keys` dengan FK, UNIQUE, dan CHECK sesuai ketentuan Fase 11A.
-- [ ] Buat `IdempotencyRepository` untuk claim, find, dan attach order.
-- [ ] Integrasikan idempotency key ke `OrderService`, `CheckoutRequest`, handler error, dan `OrderController`.
-- [ ] Pastikan replay sukses mengembalikan order asli tanpa perubahan stok.
-- [ ] Pastikan key sama dengan payload berbeda menghasilkan `IDEMPOTENCY_KEY_MISMATCH`.
-- [ ] Tambahkan dukungan CORS untuk `Idempotency-Key` dan `Idempotent-Replayed`.
-- [ ] Tambahkan hook dan utilitas idempotency key pada frontend tanpa dependency baru.
-- [ ] Integrasikan key pada `PosPage` dan `CatalogPage`, termasuk retry `NETWORK_ERROR`.
-- [ ] Tambahkan tes feature untuk replay, mismatch, pengguna berbeda, rollback, fingerprint kanonik, validasi key, dan constraint database.
-- [ ] Tambahkan HP-09 dan HP-10 ke skrip konkurensi.
-- [ ] Jalankan seluruh tes lama dan baru, lalu uji kontrol negatif HP-09.
-- [ ] Simpan bukti curl dan konkurensi idempotency di `evidence/`.
+- [x] Buat migrasi dan model `idempotency_keys` dengan FK, UNIQUE, dan CHECK sesuai ketentuan Fase 11A.
+- [x] Buat `IdempotencyRepository` untuk claim, find, dan attach order.
+- [x] Integrasikan idempotency key ke `OrderService`, `CheckoutRequest`, handler error, dan `OrderController`.
+- [x] Pastikan replay sukses mengembalikan order asli tanpa perubahan stok.
+- [x] Pastikan key sama dengan payload berbeda menghasilkan `IDEMPOTENCY_KEY_MISMATCH`.
+- [x] Tambahkan dukungan CORS untuk `Idempotency-Key` dan `Idempotent-Replayed`.
+- [x] Tambahkan hook dan utilitas idempotency key pada frontend tanpa dependency baru.
+- [x] Integrasikan key pada `PosPage` dan `CatalogPage`, termasuk retry `NETWORK_ERROR`.
+- [x] Tambahkan tes feature untuk replay, mismatch, pengguna berbeda, rollback, fingerprint kanonik, validasi key, dan constraint database.
+- [x] Tambahkan HP-09 dan HP-10 ke skrip konkurensi.
+- [x] Jalankan seluruh tes lama dan baru, lalu uji kontrol negatif HP-09.
+- [x] Simpan bukti curl dan konkurensi idempotency di `evidence/`.
 
 ### 11B. Docker Compose (jangan dikerjakan pada sesi 11A)
 

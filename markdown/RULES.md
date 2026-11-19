@@ -25,6 +25,11 @@ Aturan wajib untuk seluruh kode yang dihasilkan, baik oleh manusia maupun AI (op
 9. Gabungkan baris keranjang dengan `item_id` sama sebelum validasi.
 10. Gunakan retry deadlock bawaan Laravel (`DB::transaction($callback, 3)`). Dilarang memakai `sleep()` atau lock buatan di level aplikasi sebagai pengganti kunci database.
 11. Jangan memakai cache untuk nilai stok pada jalur transaksi.
+12. Jika ada `Idempotency-Key`, claim dan attachment order wajib berada dalam
+    transaksi checkout yang sama, sebelum penguncian item.
+13. Simpan catatan idempotency hanya untuk checkout sukses; kegagalan harus
+    rollback bersama order dan perubahan stok.
+14. Jangan menangkap `UniqueConstraintViolation` untuk alur idempotency.
 
 ## 3. Aturan Arsitektur
 

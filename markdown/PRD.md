@@ -13,6 +13,8 @@
 - **BR-09** Pemesanan online langsung mengurangi stok saat berhasil dibuat (tanpa reservasi atau batas waktu bayar). Status transaksi langsung `COMPLETED`.
 - **BR-10** Restock hanya menerima kuantitas positif. Stock opname menetapkan stok sama dengan jumlah fisik (>= 0) dan mencatat selisihnya. Invarian: stok setiap barang = jumlah seluruh `quantity_change` mutasinya.
 - **BR-11** Anggota hanya dapat melihat transaksi miliknya sendiri.
+- **BR-12** Satu `Idempotency-Key` paling banyak menghasilkan satu order per pengguna. Replay mengembalikan order asli tanpa perubahan stok.
+- **BR-13** Hanya checkout sukses yang menyimpan catatan idempotency. Kegagalan dapat diulang dengan key yang sama setelah masalahnya selesai.
 
 ## 2. User Stories
 
@@ -34,6 +36,9 @@
 4. Mengembalikan **422** jika keranjang kosong, kuantitas bukan bilangan bulat positif, atau uang bayar CASH kurang.
 5. `total_amount` dihitung dari harga di database, bukan dari klien.
 6. Role `ADMIN` tidak boleh checkout (403). Role `MEMBER` selalu tercatat sebagai channel `ONLINE`, `CASHIER` sebagai `POS`.
+7. Dengan `Idempotency-Key` yang valid, retry identik mengembalikan 201 dan order asli, menambah header `Idempotent-Replayed: true`, tanpa mengurangi stok lagi.
+8. Key yang sama dengan payload berbeda mengembalikan 422 `IDEMPOTENCY_KEY_MISMATCH` tanpa perubahan data.
+9. Header tidak wajib untuk kompatibilitas mundur; field `idempotency_key` di body diabaikan.
 
 ### 3.2 Konkurensi
 1. Jika stok tersisa N dan M request (M > N, total kuantitas melebihi N) masuk bersamaan, **hanya request yang muat dalam N yang berhasil**. Sisanya menerima 409. Stok akhir tidak pernah negatif.
@@ -73,6 +78,8 @@
 | HP-06 | Klien mengirim harga palsu di body. | Diabaikan. Total tetap dari harga database. |
 | HP-07 | Kegagalan paksa di tengah proses (setelah 3 barang diproses). | Rollback penuh. Stok seluruh barang kembali seperti semula. |
 | HP-08 | Stok barang A = 1000 dan B = 1. 10 checkout paralel masing-masing berisi A dan B. | Tepat 1 berhasil dan 9 gagal 409. Stok A = 999 (pengurangan yang gagal ter-rollback), B = 0, mutasi penjualan tepat 2. |
+| HP-09 | Sepuluh request identik paralel memakai key yang sama, masing-masing membeli 2 unit dari stok 10. | Semua 201 dengan order ID sama, tepat 1 tanpa header replay dan 9 replay, stok akhir 8, satu order dan satu mutasi penjualan. |
+| HP-10 | Checkout dengan key K diulang identik, lalu diulang dengan kuantitas berbeda. | Retry identik replay 201; payload berbeda 422 `IDEMPOTENCY_KEY_MISMATCH`; stok hanya berkurang sekali. |
 
 ## 5. Di Luar Ruang Lingkup (Belum Ditentukan)
 

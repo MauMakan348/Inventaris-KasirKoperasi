@@ -63,20 +63,21 @@ PostgreSQL (constraint, transaksi ACID, row locking)
 KasirKoperasi/
 ├── backend/                         # Laravel API
 │   ├── app/Enums/                   # Role, OrderChannel, PaymentMethod, StockMovementType
-│   ├── app/Exceptions/              # API dan checkout exceptions
+│   ├── app/Exceptions/              # API, checkout, dan idempotency exceptions
 │   ├── app/Http/Controllers/Api/    # Auth, Item, Stock, Order, Report
 │   ├── app/Http/Middleware/EnsureRole.php
 │   ├── app/Http/Requests/           # Form requests seluruh endpoint
 │   ├── app/Http/Resources/          # Item, Order, StockMovement, User
-│   ├── app/Models/                  # User, Item, Order, OrderItem, StockMovement
-│   ├── app/Repositories/            # Item, Order, StockMovement, Report
-│   ├── app/Services/                # Auth, Item, Stock, Order, Report
-│   ├── database/migrations/
+│   ├── app/Models/                  # User, Item, Order, OrderItem, StockMovement, IdempotencyKey
+│   ├── app/Repositories/            # Item, Order, StockMovement, Report, Idempotency
+│   ├── app/Services/                # Auth, Item, Stock, Order, Report, CheckoutResult
+│   ├── database/migrations/         # termasuk idempotency_keys
 │   ├── database/factories/
 │   ├── database/seeders/DatabaseSeeder.php
 │   ├── routes/api.php
 │   ├── tests/Feature/               # Auth, RoleMiddleware, ErrorResponse, Item, Stock,
 │   │   ├── CheckoutTest.php         # Checkout, OrderHistory, Report, ItemSeeder
+│   │   ├── IdempotencyTest.php
 │   │   └── CheckoutRollbackTest.php
 │   ├── tests/Unit/                  # Example, LockItemsForUpdate
 │   ├── .env.example
@@ -86,9 +87,9 @@ KasirKoperasi/
 │   ├── src/api/                     # Axios dan seluruh pemanggil API
 │   ├── src/context/                 # AuthContext
 │   ├── src/components/              # Layout, cart, picker, alert, route, form
-│   ├── src/hooks/                   # useCart, useSubmitGuard
+│   ├── src/hooks/                   # useCart, useSubmitGuard, useIdempotencyKey
 │   ├── src/pages/                   # Login, register, POS, catalog, orders, admin
-│   ├── src/utils/                   # checkout, format, labels, roles
+│   ├── src/utils/                   # checkout, format, labels, roles, idempotency
 │   ├── src/App.jsx
 │   ├── src/main.jsx
 │   ├── package.json
@@ -139,23 +140,31 @@ Indeks: `orders(user_id, created_at)`, `orders(created_at)`, `order_items(order_
 
 Dijalankan di `OrderService::checkout()` dalam **satu** `DB::transaction()`:
 
+0. Jika header ada, service menghitung hash payload kanonik. Di dalam transaksi,
+   repository melakukan `INSERT ... ON CONFLICT (user_id, key) DO NOTHING`
+   sebelum kunci barang.
 1. Controller menerima request tervalidasi (bentuk input sudah benar).
 2. Service menggabungkan baris keranjang dengan `item_id` sama (BR-06).
 3. Service mengurutkan `item_id` **menaik**.
 4. **Mulai transaksi** (isolation default PostgreSQL: READ COMMITTED, retry otomatis jika deadlock: `DB::transaction($callback, 3)`).
 5. `ItemRepository::lockItemsForUpdate($ids)`:
    `SELECT * FROM items WHERE id IN (...) ORDER BY id FOR UPDATE`.
-6. Jika ada `item_id` tidak ditemukan -> lempar `ModelNotFoundException` (404), rollback.
-7. Periksa seluruh baris: kumpulkan **semua** barang dengan `stock < quantity`. Jika ada -> lempar `InsufficientStockException` membawa daftar detail (409), rollback.
-8. Hitung `unit_price`, `subtotal`, `total_amount` dari data yang baru dikunci. Untuk POS CASH, periksa `amount_paid >= total_amount`.
-9. Buat `orders` dan `order_items`.
-10. Kurangi `items.stock` dan tulis `stock_movements` (`stock_before`, `stock_after`) untuk tiap barang.
-11. **Commit**. Jika terjadi exception apa pun sebelum commit, Laravel melakukan rollback otomatis, sehingga tidak ada perubahan parsial.
+6. Jika key sudah ada, repository membaca catatan committed. Hash berbeda -> 422; hash sama -> replay order asli.
+7. Jika ada `item_id` tidak ditemukan -> lempar `ModelNotFoundException` (404), rollback.
+8. Periksa seluruh baris: kumpulkan **semua** barang dengan `stock < quantity`. Jika ada -> lempar `InsufficientStockException` membawa daftar detail (409), rollback.
+9. Hitung `unit_price`, `subtotal`, `total_amount` dari data yang baru dikunci. Untuk POS CASH, periksa `amount_paid >= total_amount`.
+10. Buat `orders` dan `order_items`.
+11. Kurangi `items.stock` dan tulis `stock_movements` (`stock_before`, `stock_after`) untuk tiap barang.
+12. Isi `order_id` pada catatan key sebelum commit. Jika terjadi exception apa pun, catatan key ikut rollback.
+13. **Commit**. Replay tidak membuat order, order item, atau mutasi baru.
 
 Mengapa aman:
 - Baris item dikunci sebelum diperiksa, sehingga tidak ada celah *check-then-act* antara pengecekan dan pengurangan stok.
 - Urutan kunci selalu menaik, sehingga dua transaksi yang saling tumpang tindih tidak menunggu secara melingkar (mencegah deadlock).
 - `CHECK (stock >= 0)` menjadi jaring pengaman terakhir di level database.
+- Claim key sebelum kunci barang mencegah dua request identik menunggu sambil
+  memegang lock item. `insertOrIgnore` dipakai; `UniqueConstraintViolation`
+  tidak ditangkap di dalam transaksi.
 
 ### 6.2 Restock
 1. Mulai transaksi. 2. Kunci baris item (`FOR UPDATE`). 3. `stock = stock + quantity`. 4. Tulis mutasi `RESTOCK`. 5. Commit.
@@ -187,6 +196,8 @@ Seluruh exception dipetakan di satu tempat (`bootstrap/app.php` atau `ApiExcepti
 - Harga dan total tidak pernah dipercaya dari klien.
 - Timestamp UTC di database. Konversi ke WITA hanya di tampilan dan batas laporan.
 - Uang berupa integer Rupiah.
+- Catatan idempotency disimpan tanpa TTL. Hanya hasil checkout sukses yang
+  disimpan.
 
 ## 10. Catatan Lingkungan Demo
 

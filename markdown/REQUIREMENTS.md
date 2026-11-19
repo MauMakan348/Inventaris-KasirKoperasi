@@ -80,7 +80,20 @@ Aturan pembayaran:
 | unit_price | BIGINT | Snapshot harga dari database saat transaksi |
 | subtotal | BIGINT | `quantity * unit_price` |
 
-### 4.5 stock_movements (Jejak Audit Stok)
+### 4.5 idempotency_keys
+| Kolom | Tipe | Aturan |
+|---|---|---|
+| id | BIGINT, PK | |
+| user_id | BIGINT, FK -> users.id | RESTRICT saat dihapus |
+| key | VARCHAR(64) | Panjang 16..64, unik bersama `user_id` |
+| request_hash | CHAR(64) | SHA-256 payload kanonik |
+| order_id | BIGINT, FK -> orders.id | Nullable, unik, RESTRICT saat dihapus |
+| created_at | TIMESTAMP | Tidak memiliki `updated_at` |
+
+Catatan idempotency hanya disimpan untuk checkout yang berhasil. Tidak ada TTL
+pada fase ini.
+
+### 4.6 stock_movements (Jejak Audit Stok)
 | Kolom | Tipe | Aturan |
 |---|---|---|
 | id | BIGINT, PK | |
@@ -96,11 +109,12 @@ Aturan pembayaran:
 
 Stok awal barang baru yang lebih dari 0 dicatat sebagai mutasi `RESTOCK` dengan `quantity_change` = stok awal, `stock_before` = 0, `stock_after` = stok awal, dan note `"Stok awal"`.
 
-### 4.6 Relasi
+### 4.7 Relasi
 ```text
 users (1) ---- (N) orders (1) ---- (N) order_items (N) ---- (1) items
 users (1) ---- (N) stock_movements (N) ---- (1) items
 orders (1) ---- (N) stock_movements
+users (1) ---- (N) idempotency_keys (0..1) ---- (1) orders
 ```
 
 ## 5. API Endpoints
@@ -136,6 +150,14 @@ Prefix seluruh endpoint: `/api`. Kolom "Akses" menunjukkan role yang diizinkan.
 | POST | `/orders` | CASHIER, MEMBER | Checkout multi-item. Channel ditentukan dari role: CASHIER = `POS`, MEMBER = `ONLINE` |
 | GET | `/orders` | CASHIER, ADMIN: semua. MEMBER: milik sendiri | Riwayat transaksi |
 | GET | `/orders/{id}` | CASHIER, ADMIN: semua. MEMBER: milik sendiri | Detail transaksi dan data struk |
+
+`POST /orders` menerima header opsional `Idempotency-Key` dengan 16 sampai 64
+karakter `A-Z a-z 0-9 _ -`. Frontend selalu mengirim header ini. Key unik per
+pengguna. Replay sukses mengembalikan HTTP 201, badan order asli, dan header
+`Idempotent-Replayed: true`. Respons pertama tidak memiliki header tersebut.
+Key yang sama dengan payload berbeda mengembalikan 422
+`IDEMPOTENCY_KEY_MISMATCH`. Tanpa header, perilaku checkout tetap kompatibel
+dengan implementasi sebelumnya.
 
 ### 5.5 Laporan
 | Method | Endpoint | Akses | Fungsi |
@@ -183,6 +205,8 @@ Contoh respons **200**:
 }
 ```
 Harga **tidak** dikirim klien. Server mengambil harga dari database.
+
+Header `Idempotency-Key` dikirim oleh klien, bukan sebagai field body.
 
 **POST `/api/items/1/restock`**
 ```json
@@ -238,6 +262,16 @@ Barang tidak ditemukan saat checkout (404):
 }
 ```
 
+Key yang sama dengan payload berbeda (422):
+```json
+{
+  "error": {
+    "code": "IDEMPOTENCY_KEY_MISMATCH",
+    "message": "Idempotency key sudah dipakai untuk permintaan yang berbeda."
+  }
+}
+```
+
 ## 8. Kode Error & HTTP Status
 
 | Kondisi | HTTP | `error.code` |
@@ -248,5 +282,6 @@ Barang tidak ditemukan saat checkout (404):
 | Barang / transaksi tidak ditemukan | 404 | `NOT_FOUND` |
 | Stok tidak mencukupi | 409 | `INSUFFICIENT_STOCK` |
 | Uang bayar kurang (CASH) | 422 | `INSUFFICIENT_PAYMENT` |
+| Idempotency key dipakai untuk payload berbeda | 422 | `IDEMPOTENCY_KEY_MISMATCH` |
 | Login melebihi batas percobaan | 429 | `RATE_LIMITED` |
 | Kesalahan server tak terduga | 500 | `INTERNAL_ERROR` (tanpa detail internal) |

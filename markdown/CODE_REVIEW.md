@@ -37,6 +37,9 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 - [x] Tidak ada `try/catch` yang menelan exception di dalam transaksi. (`OrderService::checkout`; `CheckoutRollbackTest`)
 - [x] Channel ditentukan dari role. ADMIN ditolak. (`OrderService::channelFor`; `CheckoutTest::admin_cannot_checkout`)
 - [x] Validasi pembayaran CASH dan perhitungan kembalian benar. (`CheckoutTest::pos_cash_checkout_stores_order_and_returns_change`; `cash_payment_below_total_returns_insufficient_payment`)
+- [x] Idempotency claim dilakukan dalam transaksi sebelum lock item. (`OrderService::checkout`; `IdempotencyTest::identical_key_replays_the_original_order_once`)
+- [x] Replay mengembalikan order asli tanpa mutasi stok kedua. (`IdempotencyTest::identical_key_replays_the_original_order_once`)
+- [x] Payload berbeda ditolak dan kegagalan tidak menyimpan key. (`IdempotencyTest::same_key_with_different_payload_is_rejected_without_changes`; `failed_checkout_does_not_save_key_and_can_retry_after_restock`)
 
 ### 4.2 Restock & Opname
 
@@ -89,13 +92,14 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 - [x] Tes rollback membuktikan stok dan jumlah baris `orders`, `order_items`, `stock_movements` tidak berubah setelah gagal. (`CheckoutRollbackTest::hp01_one_short_item_rolls_back_the_whole_cart`; `hp07_*`)
 - [x] Tes memakai PostgreSQL, bukan SQLite. (`backend/phpunit.xml:28-34`)
 - [x] `scripts/concurrency-test.mjs` membuktikan HP-02, HP-03, HP-04 dan outputnya terdokumentasi. (`evidence/concurrency-run-clean.txt`; `concurrency-run-repeat.txt`; kontrol negatif)
+- [x] Idempotency diuji pada replay, mismatch, rollback, fingerprint, pengguna berbeda, dan constraint database. (`IdempotencyTest`; bukti Fase 11A)
 - [x] Hasil pengujian dapat diulang dengan satu perintah yang tertulis di README. (`README.md` bagian Tes)
 
 ## 10. Review Findings
 
 | ID | File/Bagian | Temuan | Tingkat | Rekomendasi | Status |
 |---|---|---|---|---|---|
-| CR-01 | Checkout API | Tidak ada idempotency key; retry setelah timeout dapat membuat order kedua. | Medium | Tambahkan idempotency setelah ada keputusan API dan skema. | Accepted, di luar scope |
+| CR-01 | `idempotency_keys` | Catatan idempotency tidak memiliki TTL dan bertambah permanen. | Medium | Tambahkan kebijakan retensi setelah ada keputusan bisnis dan migrasi aman. | Accepted, keputusan Fase 11A |
 | CR-02 | `frontend/src/api/client.js:6` | Token berada di `sessionStorage`; XSS pada origin dapat membacanya. | Medium | Gunakan strategi cookie HttpOnly setelah deployment dan keputusan auth. | Accepted, batasan diketahui |
 | CR-03 | `frontend/src/` | Tidak ada uji otomatis komponen UI. | Medium | Tambahkan test runner UI pada fase pengujian frontend berikutnya. | Accepted, bukan fitur Fase 10 |
 | CR-04 | `OrderRepository` | Daftar order tidak memakai pagination. | Low | Tambahkan pagination saat kebutuhan dan kontrak API berubah. | Accepted, `RULES.md` melarang fitur tambahan |
