@@ -1,0 +1,75 @@
+Uji konkurensi checkout Smart Koperasi
+BASE_URL: http://localhost:8000/api
+Run ID: o31h36xbsj
+Ronde: default
+
+PENTING: server harus berjalan dengan banyak worker, misalnya:
+  PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload --port=8000
+Laravel 13 butuh --no-reload; tanpa flag itu hanya satu server dibuat.
+php artisan serve biasa hanya melayani satu request sekali jalan sehingga uji tidak bermakna.
+Catatan Windows: PHP_CLI_SERVER_WORKERS tidak didukung; gunakan WSL, Laragon, atau Nginx + PHP-FPM.
+
+Login tiga akun...
+Login berhasil.
+
+HP-02 - Rebutan stok terakhir (POS vs ONLINE)
+HP-02 ronde 1/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 61 ms | pemenang ONLINE
+HP-02 ronde 2/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 57 ms | pemenang ONLINE
+HP-02 ronde 3/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 51 ms | pemenang ONLINE
+HP-02 ronde 4/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 47 ms | pemenang POS
+HP-02 ronde 5/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 52 ms | pemenang POS
+HP-02 ronde 6/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 48 ms | pemenang ONLINE
+HP-02 ronde 7/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 76 ms | pemenang POS
+HP-02 ronde 8/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 48 ms | pemenang POS
+HP-02 ronde 9/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 75 ms | pemenang POS
+HP-02 ronde 10/10: PASS | 201=1 409=1 422=0 tak terduga=0 | stok akhir A=0 | 47 ms | pemenang POS
+
+HP-03 - Stok 5, 20 request paralel
+HP-03 ronde 1/5: PASS | 201=5 409=15 422=0 tak terduga=0 | stok akhir A=0 | 271 ms
+HP-03 ronde 2/5: PASS | 201=5 409=15 422=0 tak terduga=0 | stok akhir A=0 | 294 ms
+HP-03 ronde 3/5: PASS | 201=5 409=15 422=0 tak terduga=0 | stok akhir A=0 | 385 ms
+HP-03 ronde 4/5: PASS | 201=5 409=15 422=0 tak terduga=0 | stok akhir A=0 | 244 ms
+HP-03 ronde 5/5: PASS | 201=5 409=15 422=0 tak terduga=0 | stok akhir A=0 | 284 ms
+
+HP-04 - Urutan barang berlawanan (deadlock)
+HP-04 ronde 1/5: PASS | 201=20 409=0 422=0 tak terduga=0 | stok akhir A=980 B=980 | 426 ms
+HP-04 ronde 2/5: PASS | 201=20 409=0 422=0 tak terduga=0 | stok akhir A=980 B=980 | 536 ms
+HP-04 ronde 3/5: PASS | 201=20 409=0 422=0 tak terduga=0 | stok akhir A=980 B=980 | 457 ms
+HP-04 ronde 4/5: PASS | 201=20 409=0 422=0 tak terduga=0 | stok akhir A=980 B=980 | 483 ms
+HP-04 ronde 5/5: PASS | 201=20 409=0 422=0 tak terduga=0 | stok akhir A=980 B=980 | 459 ms
+
+HP-08 - All-or-Nothing di bawah beban
+HP-08 ronde 1/5: PASS | 201=1 409=9 422=0 tak terduga=0 | stok akhir A=999 B=0 | 159 ms
+HP-08 ronde 2/5: PASS | 201=1 409=9 422=0 tak terduga=0 | stok akhir A=999 B=0 | 158 ms
+HP-08 ronde 3/5: PASS | 201=1 409=9 422=0 tak terduga=0 | stok akhir A=999 B=0 | 141 ms
+HP-08 ronde 4/5: PASS | 201=1 409=9 422=0 tak terduga=0 | stok akhir A=999 B=0 | 195 ms
+HP-08 ronde 5/5: PASS | 201=1 409=9 422=0 tak terduga=0 | stok akhir A=999 B=0 | 127 ms
+
+HP-09 - Key sama, request paralel
+HP-09 ronde 1/5: PASS | 201=10 409=0 422=0 tak terduga=0 | stok akhir A=8 | 213 ms
+HP-09 ronde 2/5: PASS | 201=10 409=0 422=0 tak terduga=0 | stok akhir A=8 | 189 ms
+HP-09 ronde 3/5: PASS | 201=10 409=0 422=0 tak terduga=0 | stok akhir A=8 | 150 ms
+HP-09 ronde 4/5: PASS | 201=10 409=0 422=0 tak terduga=0 | stok akhir A=8 | 147 ms
+HP-09 ronde 5/5: PASS | 201=10 409=0 422=0 tak terduga=0 | stok akhir A=8 | 116 ms
+
+HP-10 - Retry berurutan dan payload berbeda
+HP-10 ronde 1/5: PASS | 201=2 409=0 422=1 tak terduga=0 | stok akhir A=1
+HP-10 ronde 2/5: PASS | 201=2 409=0 422=1 tak terduga=0 | stok akhir A=1
+HP-10 ronde 3/5: PASS | 201=2 409=0 422=1 tak terduga=0 | stok akhir A=1
+HP-10 ronde 4/5: PASS | 201=2 409=0 422=1 tak terduga=0 | stok akhir A=1
+HP-10 ronde 5/5: PASS | 201=2 409=0 422=1 tak terduga=0 | stok akhir A=1
+
+Tabel ringkas
+| Skenario | Ronde | Lulus | Gagal | 201 | 409 | 422 | Tak terduga | Durasi total | Rata-rata |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| HP-02 | 10 | 10 | 0 | 10 | 10 | 0 | 0 | 563 ms | 56 ms |
+| HP-03 | 5 | 5 | 0 | 25 | 75 | 0 | 0 | 1479 ms | 296 ms |
+| HP-04 | 5 | 5 | 0 | 100 | 0 | 0 | 0 | 2361 ms | 472 ms |
+| HP-08 | 5 | 5 | 0 | 5 | 45 | 0 | 0 | 779 ms | 156 ms |
+| HP-09 | 5 | 5 | 0 | 50 | 0 | 0 | 0 | 815 ms | 163 ms |
+| HP-10 | 5 | 5 | 0 | 10 | 0 | 5 | 0 | 0 ms | 0 ms |
+
+Channel pemenang HP-02 per ronde: ONLINE, ONLINE, ONLINE, POS, POS, ONLINE, POS, POS, POS, POS
+
+Catatan: sisa barang uji dibiarkan. Reset dengan: php artisan migrate:fresh --seed
+HASIL AKHIR: SEMUA LOLOS.

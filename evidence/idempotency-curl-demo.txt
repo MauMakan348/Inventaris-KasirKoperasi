@@ -1,0 +1,54 @@
+CORS preflight
+HTTP/1.0 204 No Content
+Host: localhost:8000
+Connection: close
+X-Powered-By: PHP/8.5.12
+Cache-Control: no-cache, private
+Date: Thu, 19 Nov 2026 21:49:21 GMT
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Access-Control-Request-Method
+Access-Control-Allow-Methods: POST
+Access-Control-Allow-Headers: accept, content-type, authorization, idempotency-key
+Access-Control-Max-Age: 0
+Content-type: text/html; charset=UTF-8
+
+
+First checkout
+HTTP/1.1 201 Created
+Host: localhost:8000
+Connection: close
+X-Powered-By: PHP/8.5.12
+Cache-Control: no-cache, private
+Date: Thu, 19 Nov 2026 21:49:21 GMT
+Content-Type: application/json
+Access-Control-Allow-Origin: http://localhost:5173
+Access-Control-Expose-Headers: Idempotent-Replayed
+
+{"data":{"id":180,"order_code":"KOP-20261120-2Y5S2GWW","channel":"POS","status":"COMPLETED","payment_method":"CASH","total_amount":5000,"amount_paid":10000,"change_amount":5000,"created_at":"2026-11-19T21:49:21.000000Z","user":{"id":2,"name":"Kasir Satu"},"items":[{"id":306,"item_id":64,"item_name":"Evidence Idempotency","quantity":1,"unit_price":5000,"subtotal":5000}]}}
+Identical replay
+HTTP/1.1 201 Created
+Host: localhost:8000
+Connection: close
+X-Powered-By: PHP/8.5.12
+Cache-Control: no-cache, private
+Date: Thu, 19 Nov 2026 21:49:21 GMT
+Content-Type: application/json
+Idempotent-Replayed: true
+Access-Control-Allow-Origin: http://localhost:5173
+Access-Control-Expose-Headers: Idempotent-Replayed
+
+{"data":{"id":180,"order_code":"KOP-20261120-2Y5S2GWW","channel":"POS","status":"COMPLETED","payment_method":"CASH","total_amount":5000,"amount_paid":10000,"change_amount":5000,"created_at":"2026-11-19T21:49:21.000000Z","user":{"id":2,"name":"Kasir Satu"},"items":[{"id":306,"item_id":64,"item_name":"Evidence Idempotency","quantity":1,"unit_price":5000,"subtotal":5000}]}}
+Payload mismatch
+HTTP/1.1 422 Unprocessable Content
+Host: localhost:8000
+Connection: close
+X-Powered-By: PHP/8.5.12
+Cache-Control: no-cache, private
+Date: Thu, 19 Nov 2026 21:49:21 GMT
+Content-Type: application/json
+Access-Control-Allow-Origin: http://localhost:5173
+Access-Control-Expose-Headers: Idempotent-Replayed
+
+{"error":{"code":"IDEMPOTENCY_KEY_MISMATCH","message":"Idempotency key sudah dipakai untuk permintaan yang berbeda."}}
+Stock after checkout
+{"data":{"id":64,"sku":"EVID-IDEM-1795124960","name":"Evidence Idempotency","price":5000,"stock":2,"created_at":"2026-11-19T21:49:20.000000Z","updated_at":"2026-11-19T21:49:21.000000Z"}}

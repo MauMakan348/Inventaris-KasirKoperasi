@@ -1,6 +1,6 @@
 # Bukti Verifikasi
 
-Folder ini menyimpan keluaran verifikasi Fase 9 dan Fase 10 secara permanen.
+Folder ini menyimpan keluaran verifikasi Fase 9, Fase 10, dan Fase 11A secara permanen.
 Tidak ada kredensial atau nilai sensitif di berkas bukti.
 
 | Berkas | Isi | Cara menghasilkan |
@@ -11,6 +11,10 @@ Tidak ada kredensial atau nilai sensitif di berkas bukti.
 | `sql-consistency.txt` | Empat query ledger, stok, subtotal, dan mutasi order; semuanya 0 baris. | `psql` pada database sesudah bukti checkout. |
 | `sample-409.json` | Respons HTTP 409 nyata dengan dua barang kurang stok. | Checkout online terhadap dua item stok 0. |
 | `sample-stock-movements.txt` | Riwayat item dengan RESTOCK awal, SALE_POS, SALE_ONLINE, RESTOCK, dan OPNAME. | `GET /api/items/1/movements` sebagai ADMIN. |
+| `idempotency-concurrency-run-1.txt` | Run default pertama: HP-02, HP-03, HP-04, HP-08, HP-09, HP-10; semua ronde lulus. | Jalankan skrip dengan environment demo pada server multi-worker. |
+| `idempotency-concurrency-run-2.txt` | Run default kedua, setelah jeda minimal satu menit; semua ronde lulus. | Perintah yang sama pada database development. |
+| `idempotency-negative-control.txt` | Kontrol negatif tanpa claim idempotency; HP-09 gagal seperti wajib. | Branch sementara tanpa commit ke branch utama. |
+| `idempotency-curl-demo.txt` | CORS preflight, checkout pertama, replay, mismatch, dan stok akhir. | Curl terhadap server lokal dengan header idempotency. |
 
 ## Screenshot yang diisi pemilik
 
