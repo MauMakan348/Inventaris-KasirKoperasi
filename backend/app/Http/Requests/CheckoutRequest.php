@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class CheckoutRequest extends FormRequest
 {
@@ -62,5 +63,30 @@ class CheckoutRequest extends FormRequest
             'amount_paid.required' => 'Jumlah bayar wajib diisi untuk pembayaran tunai.',
             'amount_paid.required_if' => 'Jumlah bayar wajib diisi untuk pembayaran tunai.',
         ];
+    }
+
+    /**
+     * Validate the optional header without accepting a body field.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $key = $this->header('Idempotency-Key');
+
+        if ($key !== null && ! preg_match('/\A[A-Za-z0-9_-]{16,64}\z/', $key)) {
+            $validator->after(function (Validator $validator): void {
+                $validator->errors()->add(
+                    'idempotency_key',
+                    'Idempotency-Key harus terdiri dari 16 sampai 64 karakter A-Z, a-z, 0-9, _ atau -.',
+                );
+            });
+        }
+    }
+
+    /**
+     * Return the validated idempotency header, if supplied.
+     */
+    public function idempotencyKey(): ?string
+    {
+        return $this->header('Idempotency-Key');
     }
 }

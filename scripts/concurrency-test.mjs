@@ -18,6 +18,8 @@ const SCENARIOS = [
   { code: 'HP-03', title: 'Stok 5, 20 request paralel', rounds: 5 },
   { code: 'HP-04', title: 'Urutan barang berlawanan (deadlock)', rounds: 5 },
   { code: 'HP-08', title: 'All-or-Nothing di bawah beban', rounds: 5 },
+  { code: 'HP-09', title: 'Key sama, request paralel', rounds: 5 },
+  { code: 'HP-10', title: 'Retry berurutan dan payload berbeda', rounds: 5 },
 ]
 
 function fail(message) {
@@ -53,7 +55,7 @@ if (typeof fetch !== 'function' || typeof AbortSignal.timeout !== 'function') {
 
 const runId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.slice(-10)
 
-async function request(path, { method = 'GET', token, body } = {}) {
+async function request(path, { method = 'GET', token, body, idempotencyKey } = {}) {
   const headers = { Accept: 'application/json' }
 
   if (token) {
@@ -62,6 +64,10 @@ async function request(path, { method = 'GET', token, body } = {}) {
 
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
+  }
+
+  if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey
   }
 
   try {
@@ -83,7 +89,11 @@ async function request(path, { method = 'GET', token, body } = {}) {
       }
     }
 
-    return { status: response.status, data }
+    return {
+      status: response.status,
+      data,
+      headers: Object.fromEntries(response.headers.entries()),
+    }
   } catch (error) {
     return {
       status: 0,
@@ -158,6 +168,10 @@ function classify(result) {
 
   if (result.status === 409 && result.data?.error?.code === 'INSUFFICIENT_STOCK') {
     return 'expected'
+  }
+
+  if (result.status === 422 && result.data?.error?.code === 'IDEMPOTENCY_KEY_MISMATCH') {
+    return 'mismatch'
   }
 
   return 'unexpected'
@@ -254,7 +268,7 @@ async function verifyItem(adminToken, itemId, expectedStock, expectedSaleMovemen
 }
 
 function formatCounts(counts) {
-  return `201=${counts.success} 409=${counts.expected} tak terduga=${counts.unexpected}`
+  return `201=${counts.success} 409=${counts.expected} 422=${counts.mismatch} tak terduga=${counts.unexpected}`
 }
 
 async function runRound({ scenario, round, adminToken, cashierToken, memberToken }) {
@@ -267,6 +281,7 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
   let expectedSaleMovements
   let requestCount
   let buildRequests
+  let idempotencyKey
 
   if (scenario.code === 'HP-02') {
     itemSpecs = [{ key: 'A', stock: 1 }]
@@ -306,6 +321,20 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
         actor: index % 2 === 0 ? 'CASHIER' : 'MEMBER',
         lines: index % 4 < 2 ? [['A', 1], ['B', 1]] : [['B', 1], ['A', 1]],
       }))
+  } else if (scenario.code === 'HP-09') {
+    itemSpecs = [{ key: 'A', stock: 10 }]
+    expectedSuccess = 10
+    expectedExpected = 0
+    expectedStocks = { A: 8 }
+    expectedSaleMovements = { A: 1 }
+    requestCount = 10
+    idempotencyKey = `ID-${runId}-${round}-HP09`
+    buildRequests = () =>
+      Array.from({ length: requestCount }, () => ({
+        actor: 'CASHIER',
+        lines: [['A', 2]],
+        idempotencyKey,
+      }))
   } else {
     itemSpecs = [
       { key: 'A', stock: 1000 },
@@ -323,6 +352,15 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
       }))
   }
 
+  if (scenario.code === 'HP-10') {
+    return runHp10Round({
+      scenario,
+      round,
+      adminToken,
+      cashierToken,
+    })
+  }
+
   const itemKeyById = {}
   const itemIds = {}
 
@@ -338,11 +376,12 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
       method: 'POST',
       token: tokens[requestSpec.actor],
       body: checkoutPayload(requestSpec.actor, requestSpec.lines, itemKeyById),
+      idempotencyKey: requestSpec.idempotencyKey,
     }),
   )
 
   const { results, durationMs } = await runSimultaneously(tasks)
-  const counts = { success: 0, expected: 0, unexpected: 0 }
+  const counts = { success: 0, expected: 0, mismatch: 0, unexpected: 0 }
   const unexpectedDetails = []
   const winners = []
 
@@ -357,6 +396,8 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
       }
     } else if (kind === 'expected') {
       counts.expected += 1
+    } else if (kind === 'mismatch') {
+      counts.mismatch += 1
     } else {
       counts.unexpected += 1
       unexpectedDetails.push(describeUnexpected(result))
@@ -371,6 +412,24 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
 
   if (counts.expected !== expectedExpected) {
     errors.push(`jumlah 409 ${counts.expected}, seharusnya ${expectedExpected}`)
+  }
+
+  if (scenario.code === 'HP-09') {
+    const replayed = results.filter((result) => result.headers?.['idempotent-replayed'] === 'true')
+    const firstResponses = results.filter((result) => result.headers?.['idempotent-replayed'] !== 'true')
+    const orderIds = new Set(results.map((result) => result.data?.data?.id))
+
+    if (replayed.length !== 9) {
+      errors.push(`respons replay ${replayed.length}, seharusnya 9`)
+    }
+
+    if (firstResponses.length !== 1) {
+      errors.push(`respons pertama ${firstResponses.length}, seharusnya 1`)
+    }
+
+    if (orderIds.size !== 1) {
+      errors.push(`jumlah order unik ${orderIds.size}, seharusnya 1`)
+    }
   }
 
   if (counts.unexpected !== 0) {
@@ -423,6 +482,69 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
   }
 }
 
+async function runHp10Round({ scenario, round, adminToken, cashierToken }) {
+  const item = await createItem(adminToken, scenario.code, round, 'A', 2)
+  const key = `ID-${runId}-${round}-HP10`
+  const payload = checkoutPayload('CASHIER', [['A', 1]], { A: item.id })
+  const changedPayload = checkoutPayload('CASHIER', [['A', 2]], { A: item.id })
+  const first = await request('/orders', {
+    method: 'POST',
+    token: cashierToken,
+    body: payload,
+    idempotencyKey: key,
+  })
+  const replay = await request('/orders', {
+    method: 'POST',
+    token: cashierToken,
+    body: payload,
+    idempotencyKey: key,
+  })
+  const mismatch = await request('/orders', {
+    method: 'POST',
+    token: cashierToken,
+    body: changedPayload,
+    idempotencyKey: key,
+  })
+  const state = await verifyItem(adminToken, item.id, 1, 1)
+  const errors = []
+
+  if (first.status !== 201 || first.headers?.['idempotent-replayed'] === 'true') {
+    errors.push('checkout pertama bukan 201 tanpa header replay')
+  }
+
+  if (replay.status !== 201 || replay.headers?.['idempotent-replayed'] !== 'true') {
+    errors.push('checkout kedua bukan 201 dengan header replay')
+  }
+
+  if (first.data?.data?.id !== replay.data?.data?.id) {
+    errors.push('order replay berbeda dari order pertama')
+  }
+
+  if (mismatch.status !== 422 || mismatch.data?.error?.code !== 'IDEMPOTENCY_KEY_MISMATCH') {
+    errors.push('payload berbeda tidak menghasilkan IDEMPOTENCY_KEY_MISMATCH')
+  }
+
+  errors.push(...state.errors)
+  const status = errors.length === 0 ? 'PASS' : 'FAIL'
+
+  console.log(
+    `${scenario.code} ronde ${round}/${scenario.rounds}: ${status} | 201=2 409=0 422=${mismatch.status === 422 ? 1 : 0} tak terduga=${errors.length === 0 ? 0 : 1} | stok akhir A=${state.stock}`,
+  )
+
+  for (const error of errors) {
+    console.log(`  kegagalan: ${error}`)
+  }
+
+  return {
+    pass: errors.length === 0,
+    counts: { success: 2, expected: 0, mismatch: mismatch.status === 422 ? 1 : 0, unexpected: errors.length === 0 ? 0 : 1 },
+    durationMs: 0,
+    stockText: `A=${state.stock}`,
+    winnerText: '',
+    errors,
+  }
+}
+
 async function main() {
   const roundsOverrideText = ROUNDS_OVERRIDE === null ? 'default' : String(ROUNDS_OVERRIDE)
 
@@ -462,6 +584,7 @@ async function main() {
       failedRounds: 0,
       success: 0,
       expected: 0,
+      mismatch: 0,
       unexpected: 0,
       durationMs: 0,
       winners: [],
@@ -481,6 +604,7 @@ async function main() {
 
         summary.success += result.counts.success
         summary.expected += result.counts.expected
+        summary.mismatch += result.counts.mismatch
         summary.unexpected += result.counts.unexpected
         summary.durationMs += result.durationMs
 
@@ -506,13 +630,13 @@ async function main() {
   }
 
   console.log('Tabel ringkas')
-  console.log('| Skenario | Ronde | Lulus | Gagal | 201 | 409 | Tak terduga | Durasi total | Rata-rata |')
-  console.log('|---|---:|---:|---:|---:|---:|---:|---:|---:|')
+  console.log('| Skenario | Ronde | Lulus | Gagal | 201 | 409 | 422 | Tak terduga | Durasi total | Rata-rata |')
+  console.log('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
 
   for (const summary of scenarioSummaries) {
     const average = summary.rounds === 0 ? 0 : summary.durationMs / summary.rounds
     console.log(
-      `| ${summary.code} | ${summary.rounds} | ${summary.passedRounds} | ${summary.failedRounds} | ${summary.success} | ${summary.expected} | ${summary.unexpected} | ${Math.round(summary.durationMs)} ms | ${Math.round(average)} ms |`,
+      `| ${summary.code} | ${summary.rounds} | ${summary.passedRounds} | ${summary.failedRounds} | ${summary.success} | ${summary.expected} | ${summary.mismatch} | ${summary.unexpected} | ${Math.round(summary.durationMs)} ms | ${Math.round(average)} ms |`,
     )
   }
 

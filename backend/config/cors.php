@@ -26,9 +26,9 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['*'],
+    'allowed_headers' => ['Accept', 'Content-Type', 'Authorization', 'Idempotency-Key'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => ['Idempotent-Replayed'],
 
     'max_age' => 0,
 

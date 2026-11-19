@@ -19,9 +19,19 @@ class OrderController extends Controller
      */
     public function store(CheckoutRequest $request): JsonResponse
     {
-        $order = $this->orderService->checkout($request->user(), $request->validated());
+        $result = $this->orderService->checkout(
+            $request->user(),
+            $request->validated(),
+            $request->idempotencyKey(),
+        );
 
-        return (new OrderResource($order))->response()->setStatusCode(201);
+        $response = (new OrderResource($result->order))->response()->setStatusCode(201);
+
+        if ($result->replayed) {
+            $response->headers->set('Idempotent-Replayed', 'true');
+        }
+
+        return $response;
     }
 
     /**

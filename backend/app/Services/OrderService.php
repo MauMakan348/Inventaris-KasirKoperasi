@@ -6,11 +6,13 @@ use App\Enums\OrderChannel;
 use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Enums\StockMovementType;
+use App\Exceptions\IdempotencyKeyMismatchException;
 use App\Exceptions\InsufficientPaymentException;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\ItemNotFoundException;
 use App\Models\Order;
 use App\Models\User;
+use App\Repositories\IdempotencyRepository;
 use App\Repositories\ItemRepository;
 use App\Repositories\OrderRepository;
 use App\Repositories\StockMovementRepository;
@@ -24,6 +26,7 @@ class OrderService
 {
     public function __construct(
         private readonly ItemRepository $items,
+        private readonly IdempotencyRepository $idempotency,
         private readonly OrderRepository $orders,
         private readonly StockMovementRepository $movements,
     ) {}
@@ -37,14 +40,31 @@ class OrderService
      *
      * @param  array{items: list<array{item_id: int, quantity: int}>, payment_method: string, amount_paid?: int|null}  $payload
      */
-    public function checkout(User $user, array $payload): Order
+    public function checkout(User $user, array $payload, ?string $idempotencyKey = null): CheckoutResult
     {
         $channel = $this->channelFor($user);
         $paymentMethod = PaymentMethod::from($payload['payment_method']);
         $lines = $this->mergeLines($payload['items']);
         $amountPaid = isset($payload['amount_paid']) ? (int) $payload['amount_paid'] : null;
+        $requestHash = $idempotencyKey === null
+            ? null
+            : $this->requestHash($paymentMethod, $amountPaid, $lines);
 
-        return DB::transaction(function () use ($user, $channel, $paymentMethod, $lines, $amountPaid): Order {
+        return DB::transaction(function () use (
+            $user,
+            $channel,
+            $paymentMethod,
+            $lines,
+            $amountPaid,
+            $idempotencyKey,
+            $requestHash,
+        ): CheckoutResult {
+            if ($idempotencyKey !== null && $requestHash !== null) {
+                if (! $this->idempotency->claim($user->id, $idempotencyKey, $requestHash)) {
+                    return $this->replayOrMismatch($user->id, $idempotencyKey, $requestHash);
+                }
+            }
+
             $this->assertPaymentRules($channel, $paymentMethod, $amountPaid);
 
             // One query locks every row in ascending id order to avoid deadlocks.
@@ -129,7 +149,13 @@ class OrderService
                 ]);
             }
 
-            return $order->load(['user:id,name', 'orderItems']);
+            $order = $order->load(['user:id,name', 'orderItems']);
+
+            if ($idempotencyKey !== null) {
+                $this->idempotency->attachOrder($user->id, $idempotencyKey, $order->id);
+            }
+
+            return new CheckoutResult($order, false);
         }, 3);
     }
 
@@ -149,6 +175,44 @@ class OrderService
     public function showForViewer(int $id, User $viewer): Order
     {
         return $this->orders->findForViewerOrFail($id, $viewer);
+    }
+
+    /**
+     * Return the original order or reject reuse with a different payload.
+     */
+    private function replayOrMismatch(int $userId, string $key, string $requestHash): CheckoutResult
+    {
+        $record = $this->idempotency->find($userId, $key);
+
+        if ($record === null || $record->order === null) {
+            throw new LogicException('Catatan idempotency tidak lengkap.');
+        }
+
+        if ($record->request_hash !== $requestHash) {
+            throw new IdempotencyKeyMismatchException;
+        }
+
+        return new CheckoutResult($record->order, true);
+    }
+
+    /**
+     * Hash the merged, sorted checkout payload in a stable form.
+     *
+     * @param  array<int, int>  $lines
+     */
+    private function requestHash(PaymentMethod $paymentMethod, ?int $amountPaid, array $lines): string
+    {
+        $items = [];
+
+        foreach ($lines as $itemId => $quantity) {
+            $items[] = ['item_id' => $itemId, 'quantity' => $quantity];
+        }
+
+        return hash('sha256', json_encode([
+            'payment_method' => $paymentMethod->value,
+            'amount_paid' => $paymentMethod === PaymentMethod::Cash ? $amountPaid : null,
+            'items' => $items,
+        ], JSON_THROW_ON_ERROR));
     }
 
     /**

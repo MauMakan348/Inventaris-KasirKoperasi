@@ -8,19 +8,23 @@ import ErrorAlert from '../components/ErrorAlert'
 import ItemPicker from '../components/ItemPicker'
 import StockShortageAlert from '../components/StockShortageAlert'
 import { useCart } from '../hooks/useCart'
+import { useIdempotencyKey } from '../hooks/useIdempotencyKey'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { buildCheckoutPayload } from '../utils/checkout'
 import { formatRupiah } from '../utils/format'
 
 const NETWORK_CHECKOUT_MESSAGE =
-  'Koneksi terputus. Periksa halaman Pesanan Saya sebelum mengulang agar tidak tercatat dua kali.'
+  'Koneksi terputus. Tekan Checkout lagi tanpa mengubah keranjang, transaksi tidak akan tercatat dua kali. Jika Anda mengubah keranjang, periksa halaman Transaksi dulu.'
 
-function OrderSuccess({ order, onShopAgain }) {
+function OrderSuccess({ order, replayed, onShopAgain }) {
   const totalQuantity = (order.items || []).reduce((sum, item) => sum + item.quantity, 0)
 
   return (
     <section className="panel checkout-success" aria-live="polite">
       <h2>Pesanan berhasil</h2>
+      {replayed && (
+        <p className="alert-note">Transaksi ini sudah tercatat sebelumnya, tidak dihitung dua kali.</p>
+      )}
       <dl className="summary-list">
         <div>
           <dt>Kode</dt>
@@ -52,6 +56,7 @@ function OrderSuccess({ order, onShopAgain }) {
 
 export default function CatalogPage() {
   const { lines, lineCount, estimatedTotal, add, setQuantity, remove, clear } = useCart()
+  const { getKeyForPayload, reset: resetIdempotency } = useIdempotencyKey()
   const { submitting, run } = useSubmitGuard()
 
   const [items, setItems] = useState([])
@@ -153,16 +158,23 @@ export default function CatalogPage() {
     run(async () => {
       setCheckoutError(null)
       setCartMessage('')
+      const payload = buildCheckoutPayload(lines, 'TRANSFER', '')
+      const idempotencyKey = getKeyForPayload(payload)
 
       try {
-        const order = await submitOrder(buildCheckoutPayload(lines, 'TRANSFER', ''))
+        const result = await submitOrder(payload, idempotencyKey)
 
-        setSuccess(order)
+        resetIdempotency()
+        setSuccess(result)
         clear()
         await loadItems()
       } catch (error) {
         const parsed = parseApiError(error)
         setCheckoutError(parsed)
+
+        if (parsed.code !== 'NETWORK_ERROR') {
+          resetIdempotency()
+        }
 
         if (parsed.status === 409 || parsed.status === 404) {
           await loadItems()
@@ -185,7 +197,11 @@ export default function CatalogPage() {
       />
 
       {success ? (
-        <OrderSuccess order={success} onShopAgain={() => setSuccess(null)} />
+        <OrderSuccess
+          order={success.order}
+          replayed={success.replayed}
+          onShopAgain={() => setSuccess(null)}
+        />
       ) : (
         <section className="panel">
           <div className="panel-head">

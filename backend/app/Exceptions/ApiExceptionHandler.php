@@ -53,6 +53,11 @@ class ApiExceptionHandler
                 404,
                 ['item_ids' => $exception->itemIds],
             ),
+            $exception instanceof IdempotencyKeyMismatchException => self::error(
+                'IDEMPOTENCY_KEY_MISMATCH',
+                $exception->getMessage(),
+                422,
+            ),
             $exception instanceof AuthenticationException => self::error(
                 'UNAUTHENTICATED',
                 self::authenticationMessage($exception),

@@ -8,18 +8,22 @@ import ErrorAlert from '../components/ErrorAlert'
 import ItemPicker from '../components/ItemPicker'
 import StockShortageAlert from '../components/StockShortageAlert'
 import { useCart } from '../hooks/useCart'
+import { useIdempotencyKey } from '../hooks/useIdempotencyKey'
 import { buildCheckoutPayload } from '../utils/checkout'
 import { formatRupiah } from '../utils/format'
 
 const NETWORK_CHECKOUT_MESSAGE =
-  'Koneksi terputus. Periksa halaman Transaksi sebelum mengulang agar tidak tercatat dua kali.'
+  'Koneksi terputus. Tekan Checkout lagi tanpa mengubah keranjang, transaksi tidak akan tercatat dua kali. Jika Anda mengubah keranjang, periksa halaman Transaksi dulu.'
 
-function CheckoutResult({ order, onNewTransaction }) {
+function CheckoutResult({ order, replayed, onNewTransaction }) {
   const totalQuantity = (order.items || []).reduce((sum, item) => sum + item.quantity, 0)
 
   return (
     <section className="panel checkout-success" aria-live="polite">
       <h2>Transaksi berhasil</h2>
+      {replayed && (
+        <p className="alert-note">Transaksi ini sudah tercatat sebelumnya, tidak dihitung dua kali.</p>
+      )}
       <dl className="summary-list">
         <div>
           <dt>Kode</dt>
@@ -56,6 +60,7 @@ function CheckoutResult({ order, onNewTransaction }) {
 
 export default function PosPage() {
   const { lines, lineCount, estimatedTotal, add, setQuantity, remove, clear } = useCart()
+  const { getKeyForPayload, reset: resetIdempotency } = useIdempotencyKey()
 
   const [items, setItems] = useState([])
   const [itemsLoading, setItemsLoading] = useState(true)
@@ -189,12 +194,15 @@ export default function PosPage() {
     setSubmitting(true)
     setCheckoutError(null)
     setCartMessage('')
+    const payload = buildCheckoutPayload(lines, paymentMethod, amountPaid)
+    const idempotencyKey = getKeyForPayload(payload)
 
     async function sendCheckout() {
       try {
-        const order = await submitOrder(buildCheckoutPayload(lines, paymentMethod, amountPaid))
+        const result = await submitOrder(payload, idempotencyKey)
 
-        setSuccess(order)
+        resetIdempotency()
+        setSuccess(result)
         clear()
         setPaymentMethod('CASH')
         setAmountPaid('')
@@ -202,6 +210,10 @@ export default function PosPage() {
       } catch (error) {
         const parsed = parseApiError(error)
         setCheckoutError(parsed)
+
+        if (parsed.code !== 'NETWORK_ERROR') {
+          resetIdempotency()
+        }
 
         if (parsed.status === 409 || parsed.status === 404) {
           await loadItems()
@@ -228,7 +240,11 @@ export default function PosPage() {
       />
 
       {success ? (
-        <CheckoutResult order={success} onNewTransaction={() => setSuccess(null)} />
+        <CheckoutResult
+          order={success.order}
+          replayed={success.replayed}
+          onNewTransaction={() => setSuccess(null)}
+        />
       ) : (
         <section className="panel">
           <div className="panel-head">

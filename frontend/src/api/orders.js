@@ -1,8 +1,15 @@
 import client from './client'
 
-export async function checkout(payload) {
-  const response = await client.post('/orders', payload)
-  return response.data.data
+export async function checkout(payload, idempotencyKey) {
+  const response = await client.post('/orders', payload, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+
+  const replayed =
+    response.headers['idempotent-replayed'] === 'true' ||
+    response.headers['Idempotent-Replayed'] === 'true'
+
+  return { order: response.data.data, replayed }
 }
 
 export async function listOrders() {
