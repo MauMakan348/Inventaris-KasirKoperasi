@@ -126,6 +126,31 @@
 - [x] Siapkan skenario demo **non happy path**: HP-01 (rollback 5 barang), HP-02 dan HP-03 (konkurensi), bukti stok tidak minus.
 - [x] Siapkan bukti: output skrip konkurensi, isi tabel `stock_movements`, dan tampilan error 409 di UI. (Screenshot UI tetap menunggu pemilik.)
 
+## Fase 11. Peningkatan Lanjutan
+
+### 11A. Idempotency Key pada Checkout
+
+- [ ] Buat migrasi dan model `idempotency_keys` dengan FK, UNIQUE, dan CHECK sesuai ketentuan Fase 11A.
+- [ ] Buat `IdempotencyRepository` untuk claim, find, dan attach order.
+- [ ] Integrasikan idempotency key ke `OrderService`, `CheckoutRequest`, handler error, dan `OrderController`.
+- [ ] Pastikan replay sukses mengembalikan order asli tanpa perubahan stok.
+- [ ] Pastikan key sama dengan payload berbeda menghasilkan `IDEMPOTENCY_KEY_MISMATCH`.
+- [ ] Tambahkan dukungan CORS untuk `Idempotency-Key` dan `Idempotent-Replayed`.
+- [ ] Tambahkan hook dan utilitas idempotency key pada frontend tanpa dependency baru.
+- [ ] Integrasikan key pada `PosPage` dan `CatalogPage`, termasuk retry `NETWORK_ERROR`.
+- [ ] Tambahkan tes feature untuk replay, mismatch, pengguna berbeda, rollback, fingerprint kanonik, validasi key, dan constraint database.
+- [ ] Tambahkan HP-09 dan HP-10 ke skrip konkurensi.
+- [ ] Jalankan seluruh tes lama dan baru, lalu uji kontrol negatif HP-09.
+- [ ] Simpan bukti curl dan konkurensi idempotency di `evidence/`.
+
+### 11B. Docker Compose (jangan dikerjakan pada sesi 11A)
+
+- [ ] Buat `Dockerfile` backend.
+- [ ] Buat `Dockerfile` frontend.
+- [ ] Buat `docker-compose.yml` dengan PostgreSQL ber-volume.
+- [ ] Dokumentasikan perintah satu langkah di README.
+- [ ] Uji instalasi dan aplikasi dari nol.
+
 ## Definition of Done
 
 Pekerjaan dianggap selesai apabila:
