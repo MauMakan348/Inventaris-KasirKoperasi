@@ -53,13 +53,13 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <p className="auth-eyebrow">Smart Koperasi</p>
+        <p className="auth-eyebrow">Kudakan Koperasi</p>
         <h1>Masuk</h1>
         <p className="auth-subtitle">Gunakan akun koperasi Anda untuk melanjutkan.</p>
 
         {message && (
           <p className="alert-error" role="alert">
-            {message}
+            Gagal: {message}
           </p>
         )}
 

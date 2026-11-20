@@ -7,7 +7,7 @@ export default function ErrorAlert({ error, message, children }) {
 
   return (
     <div className="alert-error" role="alert">
-      <p className="alert-title">{message || error.message}</p>
+      <p className="alert-title">Gagal: {message || error.message}</p>
       {fieldErrors.length > 0 && (
         <ul className="alert-list">
           {fieldErrors.map(([field, fieldMessage]) => (

@@ -100,7 +100,7 @@ export default function ReceiptPage() {
 
       <article className="receipt">
         <header className="receipt-header">
-          <h1>Smart Koperasi</h1>
+          <h1>Kudakan Koperasi</h1>
           <p>Struk Transaksi</p>
         </header>
 

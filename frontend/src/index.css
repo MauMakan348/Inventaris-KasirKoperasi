@@ -1,16 +1,20 @@
 :root {
-  --bg: #f4f6f5;
+  --bg: #f7f4f4;
   --surface: #ffffff;
-  --text: #1f2a28;
-  --muted: #5f6f6b;
-  --border: #d9e1de;
-  --primary: #157a5b;
-  --primary-dark: #0f5c45;
-  --primary-soft: #e3f2ec;
+  --text: #2a1f1f;
+  --muted: #6f5f5f;
+  --border: #e1d9d9;
+  --primary: #b91c1c;
+  --primary-dark: #7f1d1d;
+  --primary-soft: #fde8e8;
+  --primary-contrast: #ffffff;
+  --success: #15803d;
+  --success-soft: #f0fdf4;
+  --success-border: #86efac;
   --danger: #b42318;
   --danger-soft: #fdecea;
   --radius: 10px;
-  --shadow: 0 10px 24px rgba(23, 46, 40, 0.08);
+  --shadow: 0 10px 24px rgba(70, 24, 24, 0.08);
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
@@ -172,6 +176,7 @@ a {
   color: var(--danger);
   background: var(--danger-soft);
   border: 1px solid #f3c6c1;
+  border-left: 4px solid var(--danger);
   border-radius: 8px;
 }
 
@@ -198,7 +203,7 @@ a {
 }
 
 .btn-primary {
-  color: #ffffff;
+  color: var(--primary-contrast);
   background: var(--primary);
 }
 
@@ -612,12 +617,12 @@ a {
 }
 
 .checkout-success {
-  border-color: #b9dfd0;
-  background: #f4fbf8;
+  border-color: var(--success-border);
+  background: var(--success-soft);
 }
 
 .checkout-success h2 {
-  color: var(--primary-dark);
+  color: var(--success);
 }
 
 .summary-list {
@@ -823,9 +828,9 @@ a {
   padding: 0.6rem 0.8rem;
   margin-bottom: 0.85rem;
   font-size: 0.9rem;
-  color: var(--primary-dark);
-  background: var(--primary-soft);
-  border: 1px solid #b9dfd0;
+  color: var(--success);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
   border-radius: 8px;
 }
 

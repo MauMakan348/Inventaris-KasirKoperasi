@@ -45,13 +45,13 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <p className="auth-eyebrow">Smart Koperasi</p>
+        <p className="auth-eyebrow">Kudakan Koperasi</p>
         <h1>Daftar Anggota</h1>
         <p className="auth-subtitle">Registrasi terbuka hanya untuk anggota koperasi.</p>
 
         {message && (
           <p className="alert-error" role="alert">
-            {message}
+            Gagal: {message}
           </p>
         )}
 
