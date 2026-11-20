@@ -1,0 +1,276 @@
+import { expect, test } from '@playwright/test'
+import {
+  checkout,
+  createItem,
+  getItem,
+  getOrder,
+  listItems,
+  listMovements,
+  listOrders,
+  login,
+  opname,
+  report,
+  restock,
+  uniqueSku,
+  updateItem,
+} from '../support/api.js'
+import { installSession } from '../support/session.js'
+
+const password = process.env.E2E_PASSWORD
+const users = {
+  admin: 'admin@example.test',
+  cashier: 'cashier2@example.test',
+  member: 'member2@example.test',
+}
+let tokens
+let adminItem
+
+function businessToday() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Makassar',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+test.beforeAll(async ({ request }) => {
+  if (!password) throw new Error('E2E_PASSWORD wajib diisi')
+  tokens = {}
+  for (const [role, email] of Object.entries(users)) {
+    const result = await login(email, password)
+    tokens[role] = result.token
+  }
+  adminItem = await createItem(tokens.admin, {
+    sku: uniqueSku('screens'),
+    name: 'Rumput Gajah E2E',
+    price: 15000,
+    stock: 25,
+  })
+})
+
+test.beforeEach(async ({ page }, testInfo) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /CORS|Access-Control/i.test(message.text())) errors.push(message.text())
+  })
+  testInfo._browserErrors = errors
+})
+
+test.afterEach(async ({}, testInfo) => {
+  expect(testInfo._browserErrors || []).toEqual([])
+})
+
+async function openAs(context, page, role, path) {
+  await installSession(context, tokens[role])
+  await page.goto(path)
+  await expect(page.locator('main')).toBeVisible()
+}
+
+async function addItem(page, name) {
+  await page.getByRole('button', { name: 'Tambah' }).filter({ has: page.locator('..') }).first().click()
+  await expect(page.getByRole('heading', { name: 'Keranjang' })).toBeVisible()
+  await expect(page.getByText(name, { exact: true }).last()).toBeVisible()
+}
+
+test('brand, theme, error and success semantics', async ({ page }) => {
+  await page.goto('/login')
+  await expect(page).toHaveTitle(/Kudakan Koperasi/)
+  await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/01-login.png', fullPage: true })
+  const primary = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())
+  expect(primary).toBe('#b91c1c')
+  await page.getByLabel('Email').fill('nobody@example.test')
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Masuk' }).click()
+  await expect(page.getByRole('alert')).toContainText('Gagal:')
+  const alertBackground = await page.getByRole('alert').evaluate((node) => getComputedStyle(node).backgroundColor)
+  const buttonBackground = await page.getByRole('button', { name: 'Masuk' }).evaluate((node) => getComputedStyle(node).backgroundColor)
+  expect(alertBackground).not.toBe(buttonBackground)
+})
+
+test('cashier login, session reload, logout and access guard', async ({ context, page }) => {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(users.cashier)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Masuk' }).click()
+  await expect(page).toHaveURL(/\/pos$/)
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Kasir' })).toBeVisible()
+  await page.goto('/admin/items')
+  await expect(page.getByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeVisible()
+  await page.getByRole('button', { name: 'Keluar' }).click()
+  await page.goto('/pos')
+  await expect(page).toHaveURL(/\/login/)
+  expect(context).toBeTruthy()
+})
+
+test('member registration and catalog', async ({ page }) => {
+  const email = `e2e-${Date.now()}@example.test`
+  await page.goto('/register')
+  await page.getByLabel('Nama lengkap').fill('Anggota E2E')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Daftar' }).click()
+  await expect(page).toHaveURL(/\/catalog$/)
+  await expect(page.getByText('Pembayaran dicatat sebagai transfer.')).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/10-catalog.png', fullPage: true })
+})
+
+test('admin item, duplicate, edit, stock movements and report', async ({ context, page }) => {
+  const today = businessToday()
+  const beforeReport = await report(tokens.admin, today, today)
+  await checkout(tokens.cashier, [{ item_id: adminItem.id, quantity: 1 }], 'TRANSFER')
+  await checkout(tokens.cashier, [{ item_id: adminItem.id, quantity: 1 }], 'TRANSFER')
+  const afterReport = await report(tokens.admin, today, today)
+  expect(afterReport.total_orders - beforeReport.total_orders).toBe(2)
+  expect(afterReport.total_revenue - beforeReport.total_revenue).toBe(adminItem.price * 2)
+  await openAs(context, page, 'admin', '/admin/items')
+  await page.screenshot({ path: '../evidence/screenshots/02-admin-items.png', fullPage: true })
+  await page.getByRole('button', { name: 'Tambah Barang' }).click()
+  const item = { sku: uniqueSku('admin'), name: 'Sikat Kuda E2E', price: 35000, stock: 10 }
+  await page.getByLabel('SKU').fill(item.sku)
+  await page.getByLabel('Nama').fill(item.name)
+  await page.getByLabel('Harga').fill(String(item.price))
+  await page.getByLabel('Stok awal').fill(String(item.stock))
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.getByText(item.name, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Tambah Barang' }).click()
+  await page.getByLabel('SKU').fill(item.sku)
+  await page.getByLabel('Nama').fill('Duplikat')
+  await page.getByLabel('Harga').fill('1')
+  await page.getByLabel('Stok awal').fill('1')
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.locator('#item-sku').locator('..')).toContainText(/sudah digunakan|unique/i)
+  await page.getByRole('button', { name: 'Batal' }).click()
+  await page.locator('tr').filter({ hasText: item.name }).getByRole('button', { name: 'Ubah' }).click()
+  await expect(page.getByLabel('Stok')).toHaveValue('10')
+  await page.getByLabel('Nama').fill('Sikat Kuda E2E Diubah')
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await page.getByRole('link', { name: 'Stok' }).click()
+  await page.getByLabel('Jumlah masuk').fill('5')
+  await page.getByRole('button', { name: 'Simpan Restock' }).click()
+  await expect(page.getByRole('status')).toContainText('Restock berhasil')
+  await page.getByLabel('Stok fisik').fill('20')
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Simpan Opname' }).click()
+  await expect(page.getByText('Stock opname berhasil.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Stock Opname' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/03-admin-stock-movements.png', fullPage: true })
+  await page.getByLabel('Stok fisik').fill('20')
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Simpan Opname' }).click()
+  await expect(page.getByText('Stok sudah sesuai, tidak ada perubahan.', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Laporan' }).click()
+  await page.getByRole('button', { name: 'Tampilkan' }).click()
+  await expect(page.getByRole('heading', { name: 'Laporan Penjualan' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/04-admin-report.png', fullPage: true })
+})
+
+test('cashier checkout, receipt and print emulation', async ({ context, page }) => {
+  const item = await createItem(tokens.admin, { sku: uniqueSku('cash'), name: 'Pakan Kasir E2E', price: 12000, stock: 5 })
+  await openAs(context, page, 'cashier', '/pos')
+  await page.screenshot({ path: '../evidence/screenshots/05-pos-cart.png', fullPage: true })
+  await page.locator('.item-card').filter({ hasText: item.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.getByLabel('Uang dibayar').fill('20000')
+  await page.getByRole('button', { name: 'Checkout' }).click()
+  await expect(page.getByRole('heading', { name: 'Transaksi berhasil' })).toBeVisible()
+  await expect(page.locator('.checkout-success')).toContainText(/Rp\s*12\.000/)
+  await expect(page.locator('.checkout-success')).toContainText(/Rp\s*8\.000/)
+  await page.screenshot({ path: '../evidence/screenshots/06-pos-success.png', fullPage: true })
+  await page.getByRole('link', { name: 'Lihat Struk' }).click()
+  await expect(page.getByRole('heading', { name: 'Kudakan Koperasi' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/08-receipt.png', fullPage: true })
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.receipt-toolbar')).toBeHidden()
+  await page.screenshot({ path: '../evidence/screenshots/09-receipt-print-emulation.png', fullPage: true })
+  expect(item).toBeTruthy()
+})
+
+test('cashier shortage keeps cart and reports all short items', async ({ context, page }) => {
+  const x = await createItem(tokens.admin, { sku: uniqueSku('short-x'), name: 'Stok Pendek X', price: 1000, stock: 1 })
+  const y = await createItem(tokens.admin, { sku: uniqueSku('short-y'), name: 'Stok Pendek Y', price: 2000, stock: 1 })
+  await openAs(context, page, 'cashier', '/pos')
+  await page.locator('.item-card').filter({ hasText: x.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.getByLabel(`Jumlah ${x.name}`).fill('1')
+  await page.locator('.item-card').filter({ hasText: y.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.getByLabel(`Jumlah ${y.name}`).fill('1')
+  await checkout(tokens.member, [{ item_id: x.id, quantity: 1 }])
+  await page.getByLabel('Uang dibayar').fill('10000')
+  await page.getByRole('button', { name: 'Checkout' }).click()
+  await expect(page.getByRole('alert')).toContainText('Gagal:')
+  await expect(page.getByRole('alert')).toContainText(x.name)
+  await expect(page.getByLabel(`Jumlah ${y.name}`)).toHaveValue('1')
+  await page.screenshot({ path: '../evidence/screenshots/07-pos-409-shortage.png', fullPage: true })
+})
+
+test('double click sends one checkout request', async ({ context, page }) => {
+  const item = await createItem(tokens.admin, { sku: uniqueSku('double'), name: 'Klik Ganda E2E', price: 5000, stock: 2 })
+  const ordersBefore = (await listOrders(tokens.cashier)).length
+  await openAs(context, page, 'cashier', '/pos')
+  await page.locator('.item-card').filter({ hasText: item.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.getByLabel('Uang dibayar').fill('5000')
+  let requests = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/api/orders')) requests += 1
+  })
+  await page.getByRole('button', { name: 'Checkout' }).dblclick()
+  await expect(page.getByRole('heading', { name: 'Transaksi berhasil' })).toBeVisible()
+  expect(requests).toBe(1)
+  expect((await listOrders(tokens.cashier)).length - ordersBefore).toBe(1)
+  expect(item.id).toBeTruthy()
+})
+
+test('network failure retries idempotently', async ({ context, page }) => {
+  const item = await createItem(tokens.admin, { sku: uniqueSku('network'), name: 'Retry Jaringan E2E', price: 7000, stock: 2 })
+  await openAs(context, page, 'cashier', '/pos')
+  await page.locator('.item-card').filter({ hasText: item.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.getByLabel('Uang dibayar').fill('7000')
+  const keys = []
+  let first = true
+  await page.route('**/api/orders', async (route) => {
+    keys.push(route.request().headers()['idempotency-key'])
+    if (first) {
+      first = false
+      await route.fetch()
+      await route.abort('failed')
+    } else {
+      await route.continue()
+    }
+  })
+  await page.getByRole('button', { name: 'Checkout' }).click()
+  await expect(page.getByRole('alert')).toContainText('Koneksi terputus')
+  await page.screenshot({ path: '../evidence/screenshots/14-pos-network-error.png', fullPage: true })
+  await page.getByRole('button', { name: 'Checkout' }).click()
+  await expect(page.getByText('sudah tercatat sebelumnya')).toBeVisible()
+  await page.unroute('**/api/orders')
+  expect(keys).toHaveLength(2)
+  expect(keys[0]).toBe(keys[1])
+  const after = await getItem(tokens.admin, item.id)
+  expect(after.stock).toBe(1)
+  await page.screenshot({ path: '../evidence/screenshots/15-pos-idempotent-replay.png', fullPage: true })
+})
+
+test('member order history and private receipt', async ({ context, page }) => {
+  const item = await createItem(tokens.admin, { sku: uniqueSku('member'), name: 'Pakan Member E2E', price: 9000, stock: 4 })
+  const order = await checkout(tokens.cashier, [{ item_id: item.id, quantity: 1 }])
+  await openAs(context, page, 'member', '/catalog')
+  await page.locator('.item-card').filter({ hasText: item.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.getByRole('button', { name: 'Pesan Sekarang' }).click()
+  await expect(page.getByRole('heading', { name: 'Pesanan berhasil' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/11-member-success.png', fullPage: true })
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Pesanan Saya' }).click()
+  await expect(page.getByRole('heading', { name: 'Pesanan Saya' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/13-orders-member.png', fullPage: true })
+  await page.goto(`/orders/${order.id}`)
+  await expect(page.getByRole('heading', { name: 'Transaksi tidak ditemukan' })).toBeVisible()
+  expect(await getOrder(tokens.member, order.id).catch((error) => error.status)).toBe(404)
+})
+
+test('cashier history shows actor', async ({ context, page }) => {
+  await openAs(context, page, 'cashier', '/orders')
+  await expect(page.getByRole('heading', { name: 'Riwayat Transaksi' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Pelaku' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/12-orders-cashier.png', fullPage: true })
+})

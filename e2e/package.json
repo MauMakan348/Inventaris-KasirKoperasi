@@ -1,0 +1,12 @@
+{
+  "name": "kudakan-koperasi-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "./scripts/run.sh",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
