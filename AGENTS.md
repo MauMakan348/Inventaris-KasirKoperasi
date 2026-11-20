@@ -1,4 +1,4 @@
-# AGENTS.md - Smart Koperasi System
+# AGENTS.md - Kudakan Koperasi System
 
 Proyek: POS dan inventaris koperasi kampus (React + Laravel + PostgreSQL).
 

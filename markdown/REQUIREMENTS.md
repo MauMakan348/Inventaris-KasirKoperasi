@@ -1,4 +1,4 @@
-# Software Requirement Specification (SRS) - Smart Koperasi System
+# Software Requirement Specification (SRS) - Kudakan Koperasi System
 
 ## 1. Overview Sistem
 
@@ -183,7 +183,7 @@ Contoh respons **200**:
       { "channel": "ONLINE", "total_orders": 1, "total_revenue": 11000 }
     ],
     "top_items": [
-      { "item_id": 1, "item_name": "Buku Tulis", "quantity_sold": 7, "revenue": 35000 }
+      { "item_id": 1, "item_name": "Rumput Gajah Segar (ikat)", "quantity_sold": 7, "revenue": 105000 }
     ]
   }
 }
@@ -232,7 +232,7 @@ Error:
     "code": "INSUFFICIENT_STOCK",
     "message": "Stok tidak mencukupi untuk satu atau lebih barang.",
     "details": [
-      { "item_id": 4, "name": "Buku Tulis", "requested": 3, "available": 1 }
+      { "item_id": 4, "name": "Garam Mineral Kuda (batu jilat)", "requested": 3, "available": 1 }
     ]
   }
 }

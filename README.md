@@ -1,6 +1,7 @@
-# Smart Koperasi
+# Kudakan Koperasi
 
-POS dan inventaris koperasi kampus. Backend memakai Laravel dan PostgreSQL.
+POS dan inventaris Kudakan Koperasi untuk kebutuhan pakan, perlengkapan berkuda,
+dan perawatan kuda. Backend memakai Laravel dan PostgreSQL.
 Frontend memakai React dan Vite. Skrip verifikasi ada di `scripts/`.
 
 ## Dokumen konteks
@@ -59,10 +60,17 @@ BUSINESS_TIMEZONE=Asia/Makassar
 `.env` atau nilai kata sandi. Isi nilai ini sebelum menjalankan seeder; seeder
 tidak dapat berjalan jika nilainya kosong.
 
-Migrasikan dan isi data demo:
+Migrasikan dan buat akun demo:
 
 ```bash
 php artisan migrate:fresh --seed
+```
+
+Seeder default hanya membuat 5 akun. Untuk memuat contoh barang bertema kuda,
+jalankan seeder opsional setelahnya:
+
+```bash
+php artisan db:seed --class=HorseItemSeeder
 ```
 
 Siapkan frontend pada terminal lain:
@@ -120,20 +128,20 @@ Seeder membuat akun berikut:
 Semua akun memakai nilai `SEED_DEFAULT_PASSWORD` dari `.env`. README tidak
 menuliskan nilai kata sandi.
 
-Seeder membuat 10 barang:
+`HorseItemSeeder` membuat 10 barang bertema kuda:
 
 | SKU | Nama | Harga | Stok awal |
 |---|---|---:|---:|
-| SKU-001 | Buku Tulis | Rp5.000 | 40 |
-| SKU-002 | Pulpen Hitam | Rp3.000 | 60 |
-| SKU-003 | Pensil 2B | Rp2.500 | 50 |
-| SKU-004 | Penghapus Putih | Rp2.000 | 35 |
-| SKU-005 | Penggaris 30cm | Rp7.000 | 25 |
-| SKU-006 | Map Plastik | Rp4.500 | 30 |
-| SKU-007 | Kertas A4 | Rp55.000 | 15 |
-| SKU-008 | Spidol Permanen | Rp8.500 | 20 |
-| SKU-009 | Stapler Mini | Rp18.000 | 12 |
-| SKU-010 | Isi Stapler | Rp6.000 | 28 |
+| KDK-001 | Rumput Gajah Segar (ikat) | Rp15.000 | 60 |
+| KDK-002 | Konsentrat Pelet Kuda 1 kg | Rp14.000 | 80 |
+| KDK-003 | Dedak Padi 1 kg | Rp6.000 | 100 |
+| KDK-004 | Garam Mineral Kuda (batu jilat) | Rp28.000 | 30 |
+| KDK-005 | Vitamin dan Suplemen Kuda 500 ml | Rp95.000 | 20 |
+| KDK-006 | Tapal Kuda (sepasang) | Rp85.000 | 25 |
+| KDK-007 | Tali Kekang (halter) | Rp120.000 | 15 |
+| KDK-008 | Pelana Berkuda | Rp1.450.000 | 6 |
+| KDK-009 | Sikat Perawatan Kuda | Rp35.000 | 40 |
+| KDK-010 | Alas Pelana (saddle pad) | Rp175.000 | 12 |
 
 ## Tes
 
@@ -176,7 +184,6 @@ asli tanpa mengurangi stok dua kali.
 
 ## Batasan yang diketahui
 
-- Belum ada idempotency key checkout.
 - Token frontend disimpan di `sessionStorage`.
 - Daftar transaksi tidak memakai pagination.
 - Tidak ada uji otomatis komponen UI.

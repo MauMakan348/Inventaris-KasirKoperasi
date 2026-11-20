@@ -1,4 +1,4 @@
-# Product Requirement Document (PRD) - Smart Koperasi System
+# Product Requirement Document (PRD) - Kudakan Koperasi System
 
 ## 1. Business Logic & Constraints
 

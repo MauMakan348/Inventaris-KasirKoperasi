@@ -1,4 +1,4 @@
-# Naskah Demo Smart Koperasi
+# Naskah Demo Kudakan Koperasi
 
 Durasi target: 10–12 menit. Demo memprioritaskan non-happy-path.
 
@@ -9,6 +9,7 @@ Durasi target: 10–12 menit. Demo memprioritaskan non-happy-path.
 ```bash
 cd backend
 php artisan migrate:fresh --seed
+php artisan db:seed --class=HorseItemSeeder
 PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload --port=8000
 ```
 
@@ -20,8 +21,9 @@ npm run dev
 ```
 
 Siapkan tab browser untuk ADMIN, CASHIER, dan MEMBER. Pastikan akun seeder
-tersedia, lalu cek tabel barang: `SKU-001` sampai `SKU-010` dengan harga dan
-stok awal yang tercantum di `README.md`. Siapkan screenshot dan berkas
+tersedia, lalu jalankan `HorseItemSeeder`. Cek tabel barang: `KDK-001` sampai
+`KDK-010` dengan harga dan stok awal yang tercantum di `README.md`. Alternatifnya,
+tambah barang lewat halaman admin. Siapkan screenshot dan berkas
 `evidence/` sebagai cadangan bila browser atau server gagal.
 
 **Hasil yang diharapkan:** tiga role dapat login, API memakai PostgreSQL, dan
@@ -43,7 +45,7 @@ adalah stok multi-item, rollback, dan konkurensi.
 
 ## 3. Happy path singkat — 1 menit
 
-**Tindakan:** Login sebagai CASHIER. Tambahkan `Buku Tulis` satu unit. Pilih
+**Tindakan:** Login sebagai CASHIER. Tambahkan `Rumput Gajah Segar` satu unit. Pilih
 CASH, masukkan `10000`, lalu tekan **Checkout** dan buka struk.
 
 **Hasil yang diharapkan:** HTTP 201, total Rp5.000, kembalian Rp5.000, stok
@@ -54,7 +56,7 @@ berkurang satu, dan struk dapat dicetak.
 ## 4. HP-01: rollback lima barang di UI — 2 menit
 
 **Tindakan:** Reset database bila happy path sebelumnya mengubah stok. Login
-sebagai MEMBER, lalu kirim pesanan online yang menghabiskan `SKU-004`:
+sebagai MEMBER, lalu kirim pesanan online yang menghabiskan `KDK-004`:
 
 ```bash
 curl -X POST http://localhost:8000/api/orders \
@@ -173,7 +175,7 @@ Pembatas global API belum menjadi scope implementasi dan dicatat sebagai batasan
 
 ### Apa batas sistem ini?
 
-Belum ada payment gateway, retur, reservasi, idempotency key, pagination, atau
+Belum ada payment gateway, retur, reservasi, pagination, atau
 deployment production. Token browser juga masih berada di `sessionStorage`.
 
 ### Bukti utama apa yang dapat diulang?

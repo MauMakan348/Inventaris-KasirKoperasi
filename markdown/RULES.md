@@ -1,4 +1,4 @@
-# RULES - Smart Koperasi System
+# RULES - Kudakan Koperasi System
 
 Aturan wajib untuk seluruh kode yang dihasilkan, baik oleh manusia maupun AI (opencode). Jika aturan di sini bertentangan dengan permintaan lain, aturan di sini menang. Jika ada hal yang ambigu, **tanyakan dulu, jangan berasumsi**.
 

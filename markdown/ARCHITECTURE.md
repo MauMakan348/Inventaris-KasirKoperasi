@@ -1,8 +1,8 @@
-# Architecture - Smart Koperasi System
+# Architecture - Kudakan Koperasi System
 
 ## 1. Tujuan
 
-Dokumen ini menjelaskan rancangan teknis **Smart Koperasi System** berdasarkan `REQUIREMENTS.md` dan `PRD.md`. Sistem terdiri dari klien React, REST API Laravel, dan database PostgreSQL (arsitektur 3-tier wajib).
+Dokumen ini menjelaskan rancangan teknis **Kudakan Koperasi System** berdasarkan `REQUIREMENTS.md` dan `PRD.md`. Sistem terdiri dari klien React, REST API Laravel, dan database PostgreSQL (arsitektur 3-tier wajib).
 
 ## 2. Teknologi
 
@@ -74,9 +74,10 @@ KasirKoperasi/
 │   ├── database/migrations/         # termasuk idempotency_keys
 │   ├── database/factories/
 │   ├── database/seeders/DatabaseSeeder.php
+│   ├── database/seeders/HorseItemSeeder.php
 │   ├── routes/api.php
 │   ├── tests/Feature/               # Auth, RoleMiddleware, ErrorResponse, Item, Stock,
-│   │   ├── CheckoutTest.php         # Checkout, OrderHistory, Report, ItemSeeder
+│   │   ├── CheckoutTest.php         # Checkout, OrderHistory, Report, HorseItemSeeder
 │   │   ├── IdempotencyTest.php
 │   │   └── CheckoutRollbackTest.php
 │   ├── tests/Unit/                  # Example, LockItemsForUpdate

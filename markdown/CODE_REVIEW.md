@@ -1,4 +1,4 @@
-# Code Review Checklist - Smart Koperasi System
+# Code Review Checklist - Kudakan Koperasi System
 
 ## 1. Tujuan Review
 

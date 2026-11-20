@@ -548,7 +548,7 @@ async function runHp10Round({ scenario, round, adminToken, cashierToken }) {
 async function main() {
   const roundsOverrideText = ROUNDS_OVERRIDE === null ? 'default' : String(ROUNDS_OVERRIDE)
 
-  console.log('Uji konkurensi checkout Smart Koperasi')
+  console.log('Uji konkurensi checkout Kudakan Koperasi')
   console.log(`BASE_URL: ${BASE_URL}`)
   console.log(`Run ID: ${runId}`)
   console.log(`Ronde: ${roundsOverrideText}`)
