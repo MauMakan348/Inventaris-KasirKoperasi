@@ -1,15 +1,17 @@
-# Ketentuan Fase 11A - Idempotency Key pada Checkout
+# Ketentuan Fase 11B - Rebranding "Kudakan Koperasi", Tema Merah, dan Pembersihan Data
 
 Instruksi rinci untuk fase yang sedang dikerjakan. File ini ditimpa setiap ganti fase atau sesi.
 
-Fase 11 adalah peningkatan setelah seluruh Fase 1-10 selesai, dipecah dua sesi:
+Penomoran Fase 11 diperbarui. Sesi ini adalah **11B** (baru). Sesi berikutnya digeser:
 
-- **11A (sesi ini):** idempotency key pada `POST /api/orders` (backend, frontend, tes, bukti konkurensi).
-- 11B: Docker Compose (dikerjakan nanti, JANGAN dikerjakan sekarang).
+- 11A: idempotency key (selesai, bukti masih dilengkapi di LANGKAH AWAL).
+- **11B (sesi ini):** ubah nama menjadi "Kudakan Koperasi", ganti tema hijau menjadi merah, ubah data awal, dan kosongkan data uji di database development.
+- 11C: Docker Compose (dikerjakan nanti, JANGAN sekarang).
+- 11D: uji otomatis UI dan tangkapan layar (dikerjakan nanti, JANGAN sekarang).
 
-Tujuan 11A: **klik ganda, retry setelah jaringan putus, atau request ganda yang lolos dari UI tidak boleh membuat transaksi ganda**. Ini menyentuh inti checkout, jadi semua aturan transaksi di `RULES.md` bagian 2 tetap berlaku penuh dan seluruh tes yang sudah ada harus tetap lulus TANPA diubah.
+Kerjakan HANYA 11B. Jangan mengubah logika bisnis, transaksi, atau API. Perubahan hanya pada tampilan, teks merek, data awal (seeder), dan dokumen.
 
-Bagian dokumen yang relevan: `REQUIREMENTS.md` bagian 4, 5.4, 7, 8. `PRD.md` bagian 1, 3.1, 3.2, 4. `ARCHITECTURE.md` bagian 6.1, 9. `RULES.md` bagian 2, 3, 7.
+Bagian dokumen yang relevan: `README.md`, seluruh dokumen di `markdown/` (judul dan contoh data), `RULES.md` bagian 4 dan 6, `ARCHITECTURE.md` bagian 4.
 
 Jika isi file ini bertentangan dengan dokumen di `markdown/`, hentikan pekerjaan dan tanyakan dulu.
 
@@ -17,102 +19,93 @@ Jika isi file ini bertentangan dengan dokumen di `markdown/`, hentikan pekerjaan
 
 1. Commit TERPISAH perubahan milik pemilik proyek (`markdown/ketentuan.md`) dengan pesan `docs: update phase instructions`. Jangan mengubah isinya.
 2. Pastikan `php artisan test`, `npm run lint`, `npm run build` lulus.
-3. Laporkan isi `backend/config/cors.php` yang relevan (`allowed_headers`, `exposed_headers`, `allowed_origins`). Browser hanya boleh mengirim header `Idempotency-Key` bila diizinkan, dan hanya boleh membaca header `Idempotent-Replayed` bila diekspos.
-4. Tambahkan bagian **Fase 11** di `markdown/TASKS.md` (perubahan dokumen ini DISETUJUI): sub-bagian 11A berisi tugas-tugas di bawah dalam bentuk kotak `[ ]`, dan 11B berisi tugas Docker Compose (kotak kosong, ringkas: `Dockerfile` backend, `Dockerfile` frontend, `docker-compose.yml` dengan PostgreSQL ber-volume, perintah satu langkah, README, uji dari nol). Commit `docs: add phase 11 tasks`.
+3. **Lengkapi bukti 11A yang belum dilaporkan.** Jangan mengubah kode. Tampilkan keluaran ASLI (bukan ringkasan):
+   - `git log --oneline -12`, serta konfirmasi apakah commit `docs: update phase instructions` dan `docs: add phase 11 tasks` ada dan bagian Fase 11 sudah di `TASKS.md`.
+   - Isi `backend/config/cors.php` (`allowed_headers`, `exposed_headers`) dan keluaran `curl` preflight `OPTIONS /api/orders` dengan `Access-Control-Request-Headers: content-type,authorization,idempotency-key`, plus header respons `POST /orders` yang memuat `Access-Control-Expose-Headers`.
+   - Demo `curl`: checkout dengan `Idempotency-Key` (201), ulang identik (201 + `Idempotent-Replayed` + `order.id` sama), key sama dengan payload berbeda (422 `IDEMPOTENCY_KEY_MISMATCH`), dan stok sesudahnya.
+   - Potongan kode `OrderService::checkout` (dari awal callback transaksi sampai `attachOrder`) dan `IdempotencyRepository::claim`, dengan nomor baris.
+   - Baris hasil HP-09 dan HP-10 dari `evidence/idempotency-concurrency-run-1.txt` dan `run-2.txt`, serta isi `evidence/idempotency-negative-control.txt`.
+   - Hasil lima query konsistensi (empat dari Fase 9 ditambah query `idempotency_keys`). Jalankan SEBELUM langkah penghapusan data di bawah, karena setelah itu tabel akan kosong.
+   - Daftar nama 11 tes idempotency dan pemetaannya ke 10 butir TES di `ketentuan.md` Fase 11A (sebutkan butir yang digabung atau belum tercakup).
+4. **Perbarui `TASKS.md`** (perubahan dokumen ini DISETUJUI): ubah bagian Fase 11 menjadi 11A (idempotency), 11B (sesi ini), 11C (Docker Compose, tugas dari rencana lama), 11D (uji otomatis UI dan tangkapan layar ke `evidence/screenshots/`). Kotak 11B diisi dari tugas-tugas di bawah. Commit `docs: renumber phase 11`.
 
 ## KEPUTUSAN DESAIN (sudah ditetapkan, ikuti dan sebutkan di laporan)
 
-1. **Header, opsional di API.** Klien mengirim `Idempotency-Key: <nilai>` pada `POST /api/orders`. Tanpa header, checkout berjalan persis seperti sekarang (kompatibel mundur). Frontend SELALU mengirimnya.
-2. **Format nilai:** 16 sampai 64 karakter dari `A-Z a-z 0-9 _ -` (UUID v4 memenuhi). Format salah => 422 `VALIDATION_ERROR` dengan `details.idempotency_key`. Hanya header yang dipakai; field `idempotency_key` di body diabaikan.
-3. **Cakupan per pengguna:** unik pada pasangan (`user_id`, `key`). Pengguna berbeda dengan key sama tidak saling mempengaruhi.
-4. **Sidik jari permintaan (`request_hash`):** SHA-256 dari bentuk kanonik payload: `payment_method`, `amount_paid` (hanya bila CASH, dinormalkan ke integer), dan `items` yang SUDAH digabung per `item_id` dan diurutkan `item_id` menaik (`[{item_id, quantity}]`). Karena itu urutan baris dan baris duplikat tidak mengubah sidik jari. Channel tidak ikut (diturunkan dari role dan sudah tercakup per pengguna).
-5. **Hasil yang disimpan hanya yang SUKSES.** Kegagalan (409, 404, 422, atau error lain) tidak menyimpan apa pun, sehingga mengulang dengan key yang sama setelah stok tersedia akan dieksekusi ulang secara normal.
-6. **Replay:** key sama + sidik jari sama setelah transaksi sukses => kembalikan order ASLI (tanpa menghitung ulang, tanpa mengubah stok) dengan HTTP **201**, badan identik dengan respons pertama, ditambah header `Idempotent-Replayed: true`. Respons pertama tidak memiliki header itu.
-7. **Key sama dengan sidik jari berbeda** => **422** dengan `error.code = "IDEMPOTENCY_KEY_MISMATCH"`, pesan Indonesia (misalnya "Idempotency key sudah dipakai untuk permintaan yang berbeda."). Tidak ada perubahan data.
-8. **Atomik dan aman paralel (inti desain):** catatan key ditulis di dalam transaksi checkout yang SAMA, sebagai langkah PERTAMA di dalam callback transaksi, SEBELUM penguncian barang:
-   - `insertOrIgnore` ke `idempotency_keys` (`INSERT ... ON CONFLICT (user_id, key) DO NOTHING`) mengembalikan jumlah baris.
-   - Terbuat (1): lanjut checkout normal. Di akhir transaksi, isi `order_id` pada catatan itu.
-   - Sudah ada (0): PostgreSQL menunggu transaksi lain yang memegang key itu selesai. Bila yang lain commit, baca catatan committed itu lalu terapkan keputusan nomor 6/7. Bila yang lain rollback (misalnya 409), `insertOrIgnore` akan berhasil dan checkout berjalan normal.
-   - Karena catatan key dan order di-commit atau di-rollback bersama, tidak ada status "sedang diproses" yang bisa menggantung, dan satu key tidak mungkin menghasilkan dua order.
-   - Karena key diklaim sebelum kunci barang, dua request dengan key sama tidak pernah saling menunggu sambil memegang kunci barang (tidak menambah risiko deadlock).
-   - DILARANG menangkap `UniqueConstraintViolation` untuk logika ini (di PostgreSQL itu membuat transaksi aborted). Gunakan `insertOrIgnore`.
-9. **Tanpa kedaluwarsa (TTL) pada fase ini.** Catatan disimpan selamanya. Catat sebagai batasan yang diketahui di `CODE_REVIEW.md`.
-10. **Klien menghasilkan key per "niat checkout":** key baru dibuat saat checkout pertama. Key yang sama dipakai ulang HANYA bila percobaan sebelumnya berakhir `NETWORK_ERROR` (hasil tak pasti) dan payload tidak berubah. Setiap respons definitif dari server (sukses maupun 4xx/5xx yang membawa respons) atau perubahan keranjang/pembayaran membuat key berikutnya baru.
+### Merek
+1. **Nama baru: "Kudakan Koperasi".** Konsep: koperasi untuk kebutuhan kuda (pakan, perlengkapan berkuda, dan perawatan).
+2. **Cakupan ganti nama = teks yang terlihat pengguna dan dokumen.** Ganti: judul tab (`<title>`), nama di header/navigasi, halaman login dan registrasi, nama koperasi pada struk, `APP_NAME` di `backend/.env.example`, deskripsi di `README.md`, serta judul dan deskripsi di dokumen `markdown/` dan `AGENTS.md` (judul saja di `AGENTS.md`).
+3. **JANGAN diganti** (akan merusak konfigurasi atau riwayat): nama database `smart_koperasi` dan `smart_koperasi_test`, nama pengguna database, nama folder repositori, kunci `sessionStorage` (`koperasi_token`), awalan `order_code` (`KOP-`), domain email seeder (`@example.test`), isi `evidence/*` (catatan historis, tidak diubah), `markdown/ketentuan.md`, dan `markdown/prompt.txt`.
+4. Cari semua kemunculan lama dengan `git grep -nIi "smart koperasi\|smart-koperasi\|smart_koperasi"` dan laporkan tabelnya: lokasi, diganti atau dibiarkan, alasan.
 
-## FASE 11A
+### Tema merah
+5. Pusatkan warna menjadi CSS custom properties di `frontend/src/index.css` bila belum (misalnya `--color-primary`, `--color-primary-hover`, `--color-primary-contrast`, `--color-primary-soft`). Ganti semua nilai hijau pada elemen **merek**: header, tautan navigasi aktif, tombol utama, tautan, cincin fokus, badge role, dan aksen lain. Laporkan daftar nilai hijau yang diganti (cari juga `green`, `rgb(`, `hsl(`, dan heksadesimal hijau).
+6. **Palet:** merah tua yang tegas (acuan sekitar `#b91c1c` untuk primer, lebih gelap saat hover, serta tint sangat muda untuk latar lembut). Kontras teks pada latar primer minimal 4,5:1.
+7. **Warna semantik tetap dibedakan dari warna merek**, supaya merah merek tidak tertukar dengan error:
+   - Sukses tetap hijau (panel hasil checkout, pesan sukses).
+   - Error memakai gaya yang jelas berbeda dari tombol utama: latar tint merah muda, garis tepi kiri tebal, dan awalan teks "Gagal:" atau ikon, jangan hanya mengandalkan warna.
+   - Peringatan tetap kuning atau oranye (misalnya "Melebihi stok tampil").
+   - Pastikan tombol berbahaya atau error tidak terlihat identik dengan tombol utama.
+8. Perbarui `<meta name="theme-color">` bila ada. Struk cetak tetap hitam putih (tidak terpengaruh tema).
 
-### Database
-- Migrasi tabel `idempotency_keys`: `id`, `user_id` (FK -> users, RESTRICT), `key` VARCHAR(64), `request_hash` CHAR(64), `order_id` (FK -> orders, RESTRICT, nullable, UNIQUE), `created_at`. `UNIQUE(user_id, key)`. CHECK panjang `key` 16..64 dan `char_length(request_hash) = 64`.
-- Jangan mengubah tabel yang sudah ada. Pastikan `migrate:rollback` dan `migrate:fresh --seed` tetap bersih.
+### Data awal dan pembersihan
+9. **`DatabaseSeeder` hanya membuat akun** (1 ADMIN, 2 CASHIER, 2 MEMBER) dan TIDAK membuat barang atau mutasi. Hapus pemanggilan `ItemSeeder` dari `DatabaseSeeder`.
+10. **Seeder contoh opsional, TIDAK dijalankan otomatis:** ganti `ItemSeeder` menjadi `HorseItemSeeder` (barang dan mutasi `RESTOCK` "Stok awal" dalam satu transaksi, seperti sebelumnya) dan jalankan hanya dengan `php artisan db:seed --class=HorseItemSeeder`. Isi 10 barang bertema kuda (SKU `KDK-001` dan seterusnya):
 
-### Backend
-- `IdempotencyRepository` (lapisan Repository): `claim(userId, key, requestHash): bool` (via `insertOrIgnore`), `find(userId, key)`, `attachOrder(userId, key, orderId)`. Tanpa query di Service.
-- `OrderService::checkout(User $user, array $payload, ?string $idempotencyKey = null)` mengembalikan objek hasil berisi `order` dan `replayed` (bool). Alur: bila ada key, hitung `request_hash` (keputusan nomor 4), buka `DB::transaction($callback, 3)`, `claim` sebagai langkah pertama (keputusan nomor 8), lalu ikuti alur 6.1 yang sudah ada tanpa perubahan logika di dalamnya, dan `attachOrder` sebelum commit. Cabang replay mengembalikan order dengan relasi `items` dan `user` yang sama seperti respons pertama.
-- `IdempotencyKeyMismatchException` => 422 `IDEMPOTENCY_KEY_MISMATCH`, dipetakan di handler global yang sudah ada.
-- `CheckoutRequest`: ambil header `Idempotency-Key`, validasi format (keputusan nomor 2). Tidak memakai rule `exists`.
-- `OrderController::store`: kirim key ke service, selalu status 201, tambahkan header `Idempotent-Replayed: true` hanya saat `replayed`.
-- `config/cors.php`: izinkan request header `Idempotency-Key` dan ekspos response header `Idempotent-Replayed` (tetap hanya origin klien yang dikonfigurasi).
+| SKU | Nama | Harga | Stok awal |
+|---|---|---:|---:|
+| KDK-001 | Rumput Gajah Segar (ikat) | Rp15.000 | 60 |
+| KDK-002 | Konsentrat Pelet Kuda 1 kg | Rp14.000 | 80 |
+| KDK-003 | Dedak Padi 1 kg | Rp6.000 | 100 |
+| KDK-004 | Garam Mineral Kuda (batu jilat) | Rp28.000 | 30 |
+| KDK-005 | Vitamin dan Suplemen Kuda 500 ml | Rp95.000 | 20 |
+| KDK-006 | Tapal Kuda (sepasang) | Rp85.000 | 25 |
+| KDK-007 | Tali Kekang (halter) | Rp120.000 | 15 |
+| KDK-008 | Pelana Berkuda | Rp1.450.000 | 6 |
+| KDK-009 | Sikat Perawatan Kuda | Rp35.000 | 40 |
+| KDK-010 | Alas Pelana (saddle pad) | Rp175.000 | 12 |
+
+    Barang yang didaftarkan ke depan boleh berupa barang, alat, atau pangan yang berhubungan dengan kuda.
+11. **Pembersihan data di database development (`smart_koperasi`) dilakukan paling AKHIR**, setelah seluruh verifikasi dan setelah semua tes selesai. Ini disetujui eksplisit oleh pemilik proyek. Aturan keselamatan:
+    - Hanya database `smart_koperasi` (dev). Jangan menyentuh `smart_koperasi_test` atau database lain. Sebelum menghapus, baca nama database dari konfigurasi yang AKTIF dan hentikan jika bukan `smart_koperasi`.
+    - Hentikan server backend dan proses lain yang menulis ke database sebelum menghapus.
+    - Tampilkan jumlah baris SEBELUM penghapusan untuk `items`, `stock_movements`, `orders`, `order_items`, `idempotency_keys`, dan `users`.
+    - Jalankan dalam satu transaksi: `TRUNCATE TABLE idempotency_keys, order_items, stock_movements, orders, items RESTART IDENTITY CASCADE;`
+    - JANGAN menghapus `users` dan `personal_access_tokens` (akun dan sesi pemilik tetap). Jangan memakai `migrate:fresh` pada database dev.
+    - Tampilkan jumlah baris SESUDAH (kelima tabel harus 0, `users` tidak berubah) dan buktikan urutan ID dimulai ulang (misalnya `SELECT last_value, is_called FROM items_id_seq`).
+    - Setelah penghapusan, JANGAN menjalankan apa pun yang menulis data bisnis ke database dev (tanpa skrip konkurensi, tanpa `HorseItemSeeder`, tanpa `curl` checkout). Semua verifikasi berbasis tulis dilakukan terhadap `smart_koperasi_test` atau sebelum penghapusan.
+
+## FASE 11B
 
 ### Frontend
-- `utils/idempotency.js`: `generateIdempotencyKey()` memakai `crypto.randomUUID()` bila tersedia, dengan cadangan berbasis `crypto.getRandomValues` (hasilnya harus memenuhi format keputusan nomor 2). Tanpa dependency baru.
-- `hooks/useIdempotencyKey.js`: menyimpan pasangan (key, tanda tangan payload). Menyediakan fungsi untuk mengambil key bagi payload tertentu (pakai ulang bila tanda tangan sama dan percobaan sebelumnya `NETWORK_ERROR`, selain itu buat baru) dan `reset()` pada respons definitif.
-- `api/orders.js`: `checkout` menerima key dan mengirimnya lewat header `Idempotency-Key`, serta mengembalikan apakah respons adalah replay (baca header `Idempotent-Replayed`).
-- `PosPage` dan `CatalogPage`: pakai hook di atas, ubah seperlunya saja (jangan merombak). Saat replay, panel sukses ditampilkan seperti biasa ditambah catatan kecil: "Transaksi ini sudah tercatat sebelumnya, tidak dihitung dua kali."
-- Ganti pesan `NETWORK_ERROR` pada kedua halaman menjadi: "Koneksi terputus. Tekan Checkout lagi tanpa mengubah keranjang, transaksi tidak akan tercatat dua kali. Jika Anda mengubah keranjang, periksa halaman Transaksi dulu."
+- Ganti merek dan tema sesuai keputusan nomor 1 sampai 8. Jangan mengubah struktur komponen, logika, atau rute.
+- Cari dan ganti teks lain yang menyiratkan koperasi alat tulis (placeholder, contoh pada label) menjadi netral atau bertema kuda. Contoh: `git grep -nI "Buku Tulis\|Pulpen\|Kertas A4"` pada `frontend/src`.
 
-### Skrip konkurensi (`scripts/concurrency-test.mjs`)
-Tambahkan skenario baru tanpa mengubah HP-02, HP-03, HP-04, HP-08:
-
-- **HP-09 - key sama, paralel.** Barang stok 10. 10 request IDENTIK (key sama, payload sama, kuantitas 2) dikirim serentak oleh satu pengguna. Harapan: semua 10 respons sukses 201 dengan `order.id` yang SAMA, tepat 1 respons tanpa header `Idempotent-Replayed` dan 9 dengan header itu, stok akhir 8, tepat 1 mutasi `SALE_*`, tepat 1 order.
-- **HP-10 - retry berurutan dan key dipakai ulang berbeda payload.** Kirim checkout dengan key K, lalu kirim ulang persis sama (replay, `order.id` sama, stok tidak berubah lagi). Lalu kirim key K dengan kuantitas berbeda: 422 `IDEMPOTENCY_KEY_MISMATCH`, stok tidak berubah.
-
-Ronde default HP-09 = 5, HP-10 = 5 (dapat ditimpa `ROUNDS`). Aturan klasifikasi dan verifikasi akhir sama seperti skenario lain (stok akhir, jumlah mutasi, ledger).
+### Backend
+- `.env.example`: `APP_NAME="Kudakan Koperasi"`.
+- Seeder sesuai keputusan nomor 9 dan 10. Perbarui tes seeder (`ItemSeederTest`): tes untuk `DatabaseSeeder` memastikan hanya 5 akun dan nol barang atau mutasi, tes terpisah untuk `HorseItemSeeder` memastikan 10 barang, 10 mutasi `RESTOCK` "Stok awal", dan ledger konsisten. Perubahan tes ini DISETUJUI karena kontrak seeder berubah, jangan mengubah tes lain.
+- Periksa tes lain yang bergantung pada data seeder lama (nama barang atau jumlah). Perbaiki hanya yang rusak karena perubahan seeder, dan laporkan daftarnya.
 
 ### Dokumen (perubahan dokumen ini DISETUJUI, hanya yang tercantum)
-- `REQUIREMENTS.md`: tabel `idempotency_keys` (bagian 4), perilaku header pada `POST /orders` (bagian 5.4), kode error `IDEMPOTENCY_KEY_MISMATCH` (bagian 8).
-- `PRD.md`: BR-12 (satu key = paling banyak satu order; replay mengembalikan order asli), BR-13 (hanya hasil sukses disimpan), acceptance criteria baru pada bagian 3.1, serta baris HP-09 dan HP-10 pada bagian 4.
-- `ARCHITECTURE.md` bagian 6.1: langkah 0 (klaim key di dalam transaksi sebelum kunci barang) beserta alasannya, dan pohon direktori diperbarui.
-- `RULES.md` bagian 2: tambahkan aturan bahwa catatan idempotency ditulis di transaksi yang sama dan sebelum penguncian barang, hanya hasil sukses disimpan, dan dilarang menangkap `UniqueConstraintViolation` di dalam transaksi.
-- `CODE_REVIEW.md`: hapus "tanpa idempotency key" dari batasan yang diterima, tambahkan "catatan idempotency tanpa TTL".
-- `README.md`: satu paragraf pendek tentang header `Idempotency-Key`.
-
-## TES (Feature, `smart_koperasi_test`)
-
-Seluruh tes yang sudah ada harus lulus TANPA modifikasi. Tambahkan tes baru (file baru, misalnya `IdempotencyTest.php`), dan panggil `assertStockLedgerConsistent()` di tiap tes yang mengubah stok:
-
-1. Tanpa header: checkout berjalan seperti semula, tidak ada baris di `idempotency_keys`.
-2. Dengan key: percobaan pertama 201 tanpa header `Idempotent-Replayed`. Percobaan kedua identik: 201, `order.id` dan badan sama, header `Idempotent-Replayed: true`, stok berkurang SEKALI, jumlah `orders`, `order_items`, `stock_movements` hanya bertambah sekali.
-3. Key sama dengan payload berbeda (kuantitas, item, metode pembayaran, atau `amount_paid` CASH) => 422 `IDEMPOTENCY_KEY_MISMATCH`, snapshot state tidak berubah.
-4. Dua pengguna berbeda dengan key sama => dua order terpisah.
-5. Kegagalan tidak disimpan: checkout dengan key yang berakhir 409 tidak membuat baris `idempotency_keys`. Setelah stok ditambah (restock), mengulang dengan key dan payload yang sama berhasil 201 sebagai eksekusi baru (tanpa header replay).
-6. Kegagalan di tengah transaksi (ganti binding `StockMovementRepository` agar melempar exception) => rollback penuh termasuk catatan key. Setelah binding normal, mengulang dengan key yang sama berhasil.
-7. Sidik jari kanonik: payload `[A x2, B x1]`, `[B x1, A x2]`, dan `[A x1, A x1, B x1]` dianggap identik (yang kedua dan ketiga berupa replay dari yang pertama).
-8. Format key tidak valid (terlalu pendek, terlalu panjang, karakter terlarang) => 422 dengan `details.idempotency_key`, tanpa perubahan data. Field `idempotency_key` di body diabaikan.
-9. Constraint database: `UNIQUE(user_id, key)` dan `UNIQUE(order_id)` benar-benar ditegakkan (uji insert langsung dalam transaksi bersarang/savepoint, harapkan `QueryException`).
-10. Replay mengembalikan data order ASLI walaupun harga barang diubah setelahnya (BR-05).
+- Judul dan deskripsi pada `README.md` dan seluruh dokumen `markdown/` diganti ke "Kudakan Koperasi". `README.md`: ganti tabel 10 barang alat tulis dengan penjelasan bahwa seeder default hanya membuat akun, serta cara menjalankan `HorseItemSeeder` (tabel di atas) bila contoh data diinginkan.
+- `markdown/DEMO.md`: sesuaikan contoh data (nama barang, harga, stok) dengan `HorseItemSeeder`, dan tambahkan langkah persiapan: jalankan `php artisan db:seed --class=HorseItemSeeder` (atau tambah barang lewat halaman admin) sebelum demo.
+- `ARCHITECTURE.md` dan `CODE_REVIEW.md`: ubah hanya bila menyebut nama lama atau berkas seeder lama.
 
 ## VERIFIKASI (sertakan perintah dan output asli di laporan)
 
-1. `php artisan test` (seluruh tes lama dan baru), `npm run lint`, `npm run build` hijau.
-2. Cek CORS dari origin klien untuk header baru dan tampilkan keluarannya:
-   `curl -i -X OPTIONS http://localhost:8000/api/orders -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,authorization,idempotency-key"`
-   Harus memuat `Access-Control-Allow-Origin: http://localhost:5173` dan mengizinkan `idempotency-key`. Tampilkan juga bahwa respons `POST /orders` memuat `Access-Control-Expose-Headers` yang menyebut `Idempotent-Replayed`.
-3. Dengan `curl`, tunjukkan: checkout dengan key (201), ulang identik (201 + header replay + `order.id` sama), key sama payload beda (422 `IDEMPOTENCY_KEY_MISMATCH`), dan stok setelahnya.
-4. Jalankan skrip konkurensi LENGKAP (semua skenario lama + HP-09 + HP-10) pada server `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload`, DUA kali berturut-turut (jeda satu menit untuk pembatas login). Semua harus lolos.
-5. **Uji kontrol negatif (WAJIB):** pada branch sementara `tmp/negative-control-idem` (JANGAN di-commit ke branch utama), matikan sementara pengecekan idempotency di service (misalnya selalu perlakukan `claim` sebagai berhasil). Jalankan HP-09. Harapan: skrip **GAGAL** (lebih dari satu order terbentuk, stok berkurang berkali-kali). Lalu kembali ke branch utama, hapus branch sementara, tunjukkan `git status` bersih dan `git diff main` kosong. Jika tetap lolos, uji tidak valid: perbaiki skrip.
-6. Query konsistensi (semua harus 0 baris): empat query dari Fase 9, ditambah:
-```sql
-SELECT k.id FROM idempotency_keys k
-LEFT JOIN orders o ON o.id = k.order_id
-WHERE k.order_id IS NULL OR o.user_id <> k.user_id;
-```
-7. Simpan keluaran skrip (dua run) dan hasil `curl` ke `evidence/` (`idempotency-concurrency-run-1.txt`, `idempotency-concurrency-run-2.txt`, `idempotency-negative-control.txt`, `idempotency-curl-demo.txt`), periksa `grep -rniE "token|password|bearer|secret" evidence/` tidak menghasilkan temuan, perbarui `evidence/README.md`, dan commit `docs: add idempotency evidence`.
-8. Laporkan perubahan nyata pada `PosPage` dan `CatalogPage` (diff ringkas). Pemeriksaan di browser dilakukan pemilik proyek.
+1. `php artisan test`, `npm run lint`, `npm run build` hijau.
+2. Hasil `git grep` nama lama (tabel keputusan nomor 4) dan bukti bahwa kemunculan yang tersisa sengaja dibiarkan.
+3. Daftar nilai warna hijau yang diganti, dan bukti `git grep -nIi "green\|#16a34a\|#22c55e\|#15803d"` pada `frontend/src` tidak lagi menemukan warna merek hijau (sisa yang sengaja untuk status sukses dijelaskan).
+4. Bukti kontras: untuk pasangan warna teks pada latar primer, tampilkan rasio kontras hasil hitung (rumus WCAG) dan pastikan minimal 4,5:1.
+5. `migrate:fresh --seed` pada **database test** (bukan dev) hanya menghasilkan 5 akun dan nol barang. `HorseItemSeeder` pada database test menghasilkan 10 barang, 10 mutasi, ledger konsisten.
+6. Hasil langkah pembersihan dev (keputusan nomor 11): jumlah baris sebelum dan sesudah, bukti urutan ID dimulai ulang, `users` tidak berubah.
+7. Laporkan bahwa setelah pembersihan tidak ada lagi tulisan ke database dev.
+
+Opencode belum dapat melihat tampilan, jadi tema merah akan diperiksa pemilik di browser dan akan dibuktikan lewat tangkapan layar otomatis pada 11D.
 
 ## PENUTUP
 
-Jangan mengerjakan Docker (11B), pagination, atau CI. Jangan menambah fitur lain (tanpa TTL, tanpa endpoint baru). Jangan mengubah tes lama. Setelah selesai:
+Jangan mengerjakan 11C (Docker) atau 11D (uji otomatis UI). Jangan menambah fitur. Setelah selesai:
 
-1. Centang kotak 11A di `TASKS.md` yang terverifikasi.
-2. Commit dengan pesan: `feat(order): add idempotency key to checkout (phase 11a)` (migrasi, backend, frontend, tes, skrip), `docs: sync idempotency docs`, dan `docs: add idempotency evidence`.
-3. Laporkan ringkasan, keputusan, asumsi, seluruh output verifikasi, dan hal yang diragukan atau tidak sempat dikerjakan.
+1. Centang kotak 11B di `TASKS.md` yang terverifikasi.
+2. Commit terpisah: `feat(frontend): rebrand to Kudakan Koperasi with red theme`, `feat(seed): empty default seed and add optional horse items seeder`, `docs: rebrand documents to Kudakan Koperasi`. Pembersihan data dev tidak menghasilkan commit.
+3. Laporkan ringkasan, tabel keputusan nomor 4, seluruh output verifikasi, bukti 11A dari LANGKAH AWAL, dan hal yang diragukan.
