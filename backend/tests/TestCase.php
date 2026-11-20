@@ -14,6 +14,22 @@ use Illuminate\Support\Facades\DB;
 abstract class TestCase extends BaseTestCase
 {
     /**
+     * Refuse test setup unless active database is explicitly a test database.
+     */
+    protected function setUp(): void
+    {
+        $database = (string) ($_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: '');
+
+        if (! str_ends_with($database, '_test')) {
+            throw new \RuntimeException(
+                "Refusing tests: active database '{$database}' does not end with _test.",
+            );
+        }
+
+        parent::setUp();
+    }
+
+    /**
      * Assert every item's stock matches its stock movement ledger.
      *
      * The ledger starts at zero, so the sum of quantity_change must equal
