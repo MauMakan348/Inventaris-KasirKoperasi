@@ -154,12 +154,13 @@
 - [x] Verifikasi test, lint, build, grep merek/warna, kontras, dan seeder database test.
 - [x] Bersihkan data database development paling akhir sesuai aturan keselamatan `ketentuan.md`.
 
-### 11C. Docker Compose (jangan dikerjakan pada sesi 11B)
+### 11C. Docker Compose
 
-- [ ] Buat `Dockerfile` backend.
-- [ ] Buat `Dockerfile` frontend.
-- [ ] Buat `docker-compose.yml` dengan PostgreSQL ber-volume.
-- [ ] Dokumentasikan perintah satu langkah di README.
+- [x] Buat `Dockerfile` backend.
+- [x] Buat `Dockerfile` frontend.
+- [x] Buat `docker-compose.yml` dengan PostgreSQL ber-volume.
+- [x] Tambahkan entrypoint, init database test, Nginx SPA, environment example, ignore files, dan pengaman tes database.
+- [x] Dokumentasikan perintah satu langkah di README.
 - [ ] Uji instalasi dan aplikasi dari nol.
 
 ### 11D. Uji Otomatis UI dan Tangkapan Layar (jangan dikerjakan pada sesi 11B)

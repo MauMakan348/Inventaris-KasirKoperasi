@@ -116,6 +116,12 @@ KasirKoperasi/
 │   ├── ketentuan.md
 │   └── prompt.txt
 ├── AGENTS.md
+├── docker-compose.yml                 # PostgreSQL, backend, frontend
+├── backend/Dockerfile
+├── frontend/Dockerfile
+├── docker/                             # init DB, entrypoint, Nginx SPA
+├── .env.docker.example
+├── .gitattributes                      # shell scripts selalu LF
 └── README.md
 ```
 
@@ -204,6 +210,12 @@ Seluruh exception dipetakan di satu tempat (`bootstrap/app.php` atau `ApiExcepti
 
 - `php artisan serve` secara default hanya melayani satu request sekali jalan, sehingga tes konkurensi tidak bermakna. Jalankan dengan `PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload` (atau gunakan Nginx + PHP-FPM) saat demo. Laravel 13 mengabaikan jumlah worker tanpa `--no-reload`.
 - Gunakan database PostgreSQL yang sama untuk demo dan skrip konkurensi. Jangan gunakan SQLite. Windows tidak mendukung `PHP_CLI_SERVER_WORKERS`; gunakan WSL, Laragon, atau Nginx + PHP-FPM.
+- Docker Compose menyediakan PostgreSQL 16 dengan volume `pgdata`, backend
+  Laravel, dan frontend Nginx. Backend memakai `artisan serve` multi-worker
+  untuk demo/pengembangan; produksi nyata memakai Nginx + PHP-FPM.
+- Jalankan tes di kontainer dengan `DB_DATABASE=smart_koperasi_test`. Jangan
+  menjalankan `php artisan test` tanpa override itu karena `RefreshDatabase`
+  dapat menghapus database aplikasi.
 
 ## 11. Batasan dan Hal yang Belum Ditentukan
 

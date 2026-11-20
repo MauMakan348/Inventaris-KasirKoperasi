@@ -113,6 +113,61 @@ cd frontend
 npm run dev
 ```
 
+## Menjalankan dengan Docker
+
+Prasyarat: Docker Engine dan Docker Compose v2. Docker Compose memakai tiga
+layanan: PostgreSQL 16, backend Laravel, dan frontend Nginx. Dependensi
+Composer development ikut dimuat agar tes dapat dijalankan di kontainer.
+Server `artisan serve` multi-worker cocok untuk demo dan pengembangan; gunakan
+Nginx + PHP-FPM untuk produksi. Di Docker, server berjalan dalam kontainer
+Linux, jadi batasan `PHP_CLI_SERVER_WORKERS` pada Windows tidak berlaku.
+
+Salin konfigurasi root, lalu isi nilai kosong. Jangan commit `.env`:
+
+```bash
+cp .env.docker.example .env
+```
+
+Untuk membuat nilai `APP_KEY`, isi sementara `APP_KEY=temporary`, isi juga
+variabel wajib lain, lalu jalankan:
+
+```bash
+docker compose run --rm --no-deps --entrypoint php backend artisan key:generate --show
+```
+
+Salin hasil perintah ke `APP_KEY` di `.env`, lalu isi
+`POSTGRES_PASSWORD` dan `SEED_DEFAULT_PASSWORD`.
+
+Jalankan seluruh sistem:
+
+```bash
+docker compose up -d --build
+```
+
+Akses frontend di `http://localhost:${FRONTEND_PORT}` dan API di
+`http://localhost:${BACKEND_PORT}`. Nilai default adalah port 5173 dan 8000.
+Database host memakai port 5434. Contoh barang kuda tidak dimuat otomatis:
+
+```bash
+docker compose exec backend php artisan db:seed --class=HorseItemSeeder --force
+```
+
+Tes wajib memakai database test agar tidak menghapus database aplikasi:
+
+```bash
+docker compose run --rm -e DB_DATABASE=smart_koperasi_test backend php artisan test
+```
+
+Jalankan skrip konkurensi dari host dengan API kontainer:
+
+```bash
+BASE_URL=http://localhost:${BACKEND_PORT:-8000}/api DEMO_PASSWORD='<nilai-SEED_DEFAULT_PASSWORD>' node scripts/concurrency-test.mjs
+```
+
+Lihat log dengan `docker compose logs -f backend`. Hentikan layanan tanpa
+menghapus data dengan `docker compose down`. Reset total, termasuk volume
+database, dengan `docker compose down -v`.
+
 ## Akun demo
 
 Seeder membuat akun berikut:

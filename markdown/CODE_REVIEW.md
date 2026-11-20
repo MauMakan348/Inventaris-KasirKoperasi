@@ -104,7 +104,7 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 | CR-03 | `frontend/src/` | Tidak ada uji otomatis komponen UI. | Medium | Tambahkan test runner UI pada fase pengujian frontend berikutnya. | Accepted, bukan fitur Fase 10 |
 | CR-04 | `OrderRepository` | Daftar order tidak memakai pagination. | Low | Tambahkan pagination saat kebutuhan dan kontrak API berubah. | Accepted, `RULES.md` melarang fitur tambahan |
 | CR-05 | `routes/api.php` | Rate limit hanya ada pada login; `/api` tidak memiliki pembatas global. | Low | Tinjau rate limit global sebelum deployment publik. | Accepted, dicatat di README |
-| CR-06 | Environment demo | Cluster dev saat verifikasi berada di `/tmp`, sehingga data dapat hilang. | Low | Gunakan instalasi PostgreSQL stabil sebelum presentasi. | Accepted, risiko lingkungan |
+| CR-06 | Docker backend | `artisan serve` dipakai untuk demo, image memuat dependensi development, dan belum memakai HTTPS. | Low | Gunakan Nginx + PHP-FPM dan TLS pada deployment produksi. | Accepted, batasan fase |
 
 Tidak ditemukan temuan Critical atau High. Tidak ada perubahan kode aplikasi
 diperlukan pada Fase 10.

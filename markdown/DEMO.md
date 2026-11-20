@@ -32,6 +32,28 @@ server berjalan dengan delapan worker.
 **Poin bicara:** Reset membuat demo dapat diulang; `--no-reload` membuat Laravel
 menghormati `PHP_CLI_SERVER_WORKERS=8`.
 
+### Persiapan dengan Docker
+
+Salin `.env.docker.example` ke `.env`, isi `APP_KEY`,
+`POSTGRES_PASSWORD`, dan `SEED_DEFAULT_PASSWORD`, lalu jalankan:
+
+```bash
+docker compose up -d --build
+```
+
+Frontend tersedia di port frontend dan API di port backend sesuai `.env`. Data
+contoh kuda bersifat opsional:
+
+```bash
+docker compose exec backend php artisan db:seed --class=HorseItemSeeder --force
+```
+
+Untuk tes, selalu override database ke `smart_koperasi_test`:
+
+```bash
+docker compose run --rm -e DB_DATABASE=smart_koperasi_test backend php artisan test
+```
+
 ## 2. Konsep 70/30 dan arsitektur — 30 detik
 
 **Tindakan:** Tunjukkan diagram tiga tier di `ARCHITECTURE.md`, tanpa membuka
