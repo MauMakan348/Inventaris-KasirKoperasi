@@ -1,4 +1,4 @@
-# Development Tasks - Smart Koperasi System
+# Development Tasks - Kudakan Koperasi System
 
 ## Petunjuk
 
@@ -143,13 +143,29 @@
 - [x] Jalankan seluruh tes lama dan baru, lalu uji kontrol negatif HP-09.
 - [x] Simpan bukti curl dan konkurensi idempotency di `evidence/`.
 
-### 11B. Docker Compose (jangan dikerjakan pada sesi 11A)
+### 11B. Rebranding, Tema Merah, dan Pembersihan Data
+
+- [ ] Rebrand teks terlihat pengguna dan dokumen menjadi "Kudakan Koperasi".
+- [ ] Ganti tema merek hijau menjadi merah tua dengan custom properties dan kontras aksesibel.
+- [ ] Pastikan warna sukses, error, dan peringatan tetap berbeda secara semantik.
+- [ ] Ubah `DatabaseSeeder` agar hanya membuat 5 akun tanpa barang atau mutasi.
+- [ ] Ganti `ItemSeeder` menjadi `HorseItemSeeder` opsional dengan 10 barang bertema kuda.
+- [ ] Perbarui tes seeder untuk default seed dan `HorseItemSeeder`.
+- [ ] Verifikasi test, lint, build, grep merek/warna, kontras, dan seeder database test.
+- [ ] Bersihkan data database development paling akhir sesuai aturan keselamatan `ketentuan.md`.
+
+### 11C. Docker Compose (jangan dikerjakan pada sesi 11B)
 
 - [ ] Buat `Dockerfile` backend.
 - [ ] Buat `Dockerfile` frontend.
 - [ ] Buat `docker-compose.yml` dengan PostgreSQL ber-volume.
 - [ ] Dokumentasikan perintah satu langkah di README.
 - [ ] Uji instalasi dan aplikasi dari nol.
+
+### 11D. Uji Otomatis UI dan Tangkapan Layar (jangan dikerjakan pada sesi 11B)
+
+- [ ] Tambahkan uji otomatis UI.
+- [ ] Isi bukti tangkapan layar pada `evidence/screenshots/`.
 
 ## Definition of Done
 
