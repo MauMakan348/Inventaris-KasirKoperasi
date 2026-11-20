@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class ItemSeeder extends Seeder
+class HorseItemSeeder extends Seeder
 {
     /**
      * Seed the demo items and their opening stock ledger.
@@ -23,16 +23,16 @@ class ItemSeeder extends Seeder
             ->firstOrFail();
 
         $items = [
-            ['SKU-001', 'Buku Tulis', 5000, 40],
-            ['SKU-002', 'Pulpen Hitam', 3000, 60],
-            ['SKU-003', 'Pensil 2B', 2500, 50],
-            ['SKU-004', 'Penghapus Putih', 2000, 35],
-            ['SKU-005', 'Penggaris 30cm', 7000, 25],
-            ['SKU-006', 'Map Plastik', 4500, 30],
-            ['SKU-007', 'Kertas A4', 55000, 15],
-            ['SKU-008', 'Spidol Permanen', 8500, 20],
-            ['SKU-009', 'Stapler Mini', 18000, 12],
-            ['SKU-010', 'Isi Stapler', 6000, 28],
+            ['KDK-001', 'Rumput Gajah Segar (ikat)', 15000, 60],
+            ['KDK-002', 'Konsentrat Pelet Kuda 1 kg', 14000, 80],
+            ['KDK-003', 'Dedak Padi 1 kg', 6000, 100],
+            ['KDK-004', 'Garam Mineral Kuda (batu jilat)', 28000, 30],
+            ['KDK-005', 'Vitamin dan Suplemen Kuda 500 ml', 95000, 20],
+            ['KDK-006', 'Tapal Kuda (sepasang)', 85000, 25],
+            ['KDK-007', 'Tali Kekang (halter)', 120000, 15],
+            ['KDK-008', 'Pelana Berkuda', 1450000, 6],
+            ['KDK-009', 'Sikat Perawatan Kuda', 35000, 40],
+            ['KDK-010', 'Alas Pelana (saddle pad)', 175000, 12],
         ];
 
         DB::transaction(function () use ($items, $admin): void {

@@ -38,6 +38,5 @@ class DatabaseSeeder extends Seeder
             $user->save();
         }
 
-        $this->call(ItemSeeder::class);
     }
 }
