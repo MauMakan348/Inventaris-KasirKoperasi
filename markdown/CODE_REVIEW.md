@@ -101,10 +101,11 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 |---|---|---|---|---|---|
 | CR-01 | `idempotency_keys` | Catatan idempotency tidak memiliki TTL dan bertambah permanen. | Medium | Tambahkan kebijakan retensi setelah ada keputusan bisnis dan migrasi aman. | Accepted, keputusan Fase 11A |
 | CR-02 | `frontend/src/api/client.js:6` | Token berada di `sessionStorage`; XSS pada origin dapat membacanya. | Medium | Gunakan strategi cookie HttpOnly setelah deployment dan keputusan auth. | Accepted, batasan diketahui |
-| CR-03 | `frontend/src/` | Tidak ada uji otomatis komponen UI. | Medium | Tambahkan test runner UI pada fase pengujian frontend berikutnya. | Accepted, bukan fitur Fase 10 |
+| CR-03 | `frontend/src/`, `e2e/` | Belum ada uji komponen unit; UI kini memiliki uji E2E Playwright. | Medium | Tambahkan uji komponen bila kebutuhan muncul. | Accepted, E2E lokal |
 | CR-04 | `OrderRepository` | Daftar order tidak memakai pagination. | Low | Tambahkan pagination saat kebutuhan dan kontrak API berubah. | Accepted, `RULES.md` melarang fitur tambahan |
 | CR-05 | `routes/api.php` | Rate limit hanya ada pada login; `/api` tidak memiliki pembatas global. | Low | Tinjau rate limit global sebelum deployment publik. | Accepted, dicatat di README |
 | CR-06 | Docker backend | `artisan serve` dipakai untuk demo, image memuat dependensi development, dan belum memakai HTTPS. | Low | Gunakan Nginx + PHP-FPM dan TLS pada deployment produksi. | Accepted, batasan fase |
+| CR-07 | `e2e/` | Playwright berjalan lokal pada Chromium dan belum terhubung CI. | Low | Tambahkan job CI dan browser matrix bila pipeline tersedia. | Accepted, batasan fase 11D |
 
 Tidak ditemukan temuan Critical atau High. Tidak ada perubahan kode aplikasi
 diperlukan pada Fase 10.

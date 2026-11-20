@@ -163,10 +163,15 @@
 - [x] Dokumentasikan perintah satu langkah di README.
 - [ ] Uji instalasi dan aplikasi dari nol.
 
-### 11D. Uji Otomatis UI dan Tangkapan Layar (jangan dikerjakan pada sesi 11B)
+### 11D. Uji Otomatis UI dan Tangkapan Layar
 
-- [ ] Tambahkan uji otomatis UI.
-- [ ] Isi bukti tangkapan layar pada `evidence/screenshots/`.
+- [x] Cek kelayakan Playwright dan Chromium headless.
+- [x] Tambahkan paket mandiri `e2e/` dengan server dan database terisolasi.
+- [x] Uji brand, tema, autentikasi, akses role, admin, kasir, anggota, dan riwayat.
+- [x] Uji HP-01 UI, klik ganda, retry jaringan idempoten, dan emulasi cetak.
+- [x] Jalankan seluruh uji Playwright dua kali dengan 14 tes lulus setiap run.
+- [x] Isi bukti tangkapan layar otomatis pada `evidence/screenshots/`.
+- [x] Pastikan database dev dan test tidak dipakai oleh runner E2E.
 
 ## Definition of Done
 

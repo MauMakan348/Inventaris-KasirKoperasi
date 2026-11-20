@@ -16,16 +16,12 @@ Tidak ada kredensial atau nilai sensitif di berkas bukti.
 | `idempotency-negative-control.txt` | Kontrol negatif tanpa claim idempotency; HP-09 gagal seperti wajib. | Branch sementara tanpa commit ke branch utama. |
 | `idempotency-curl-demo.txt` | CORS preflight, checkout pertama, replay, mismatch, dan stok akhir. | Curl terhadap server lokal dengan header idempotency. |
 
-## Screenshot yang diisi pemilik
+## Screenshot Playwright
 
-Folder `evidence/screenshots/` disediakan untuk tangkapan layar manual:
-
-1. Panel 409 pada halaman POS dengan daftar semua barang bermasalah.
-2. Keranjang POS tetap ada setelah checkout gagal.
-3. Struk checkout sukses dan dialog cetak.
-4. Katalog anggota dan pesanan online.
-5. Riwayat mutasi stok pada halaman ADMIN.
-6. Laporan penjualan pada halaman ADMIN.
+`evidence/screenshots/` berisi tangkapan layar otomatis dari `cd e2e && npm test`.
+Nama deterministik ditimpa setiap run. Berkas mencakup login, admin, stok,
+laporan, POS sukses/409/idempotency, struk, katalog, riwayat, dan tiga tampilan
+mobile. Screenshot diambil tanpa mengisi password pada halaman login.
 
 Kredensial demo dibaca dari environment; nilainya tidak disalin ke bukti atau
 dokumentasi.

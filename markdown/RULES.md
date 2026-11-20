@@ -81,6 +81,9 @@ Aturan wajib untuk seluruh kode yang dihasilkan, baik oleh manusia maupun AI (op
 4. Tes fitur memakai database PostgreSQL khusus testing (bukan SQLite) agar perilaku `FOR UPDATE` dan `CHECK` sama dengan production.
 5. Skrip `scripts/concurrency-test.mjs` membuktikan HP-02, HP-03, dan HP-04 terhadap server yang berjalan dengan banyak worker.
 6. Tes harus dapat diulang dengan satu perintah yang tertulis di `README.md`.
+7. Uji UI hanya boleh memakai database yang namanya berakhiran `_e2e`. Password
+   uji harus acak per run dan data bisnis tidak boleh ditulis ke database dev
+   atau database test PHPUnit.
 
 ## 8. Aturan Git & Dokumentasi
 

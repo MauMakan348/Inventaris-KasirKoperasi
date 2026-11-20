@@ -168,6 +168,33 @@ Lihat log dengan `docker compose logs -f backend`. Hentikan layanan tanpa
 menghapus data dengan `docker compose down`. Reset total, termasuk volume
 database, dengan `docker compose down -v`.
 
+## Uji otomatis UI (Playwright)
+
+Prasyarat: Node.js, PostgreSQL, dan Chromium Playwright. Paket E2E mandiri tidak
+menambah dependensi ke `frontend/`:
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium
+```
+
+Jalankan uji dan tangkapan layar:
+
+```bash
+E2E_PASSWORD="$(openssl rand -hex 8)" npm test
+```
+
+Runner selalu memakai database `smart_koperasi_e2e`, port backend 8100, dan port
+frontend 5183. Runner membuat ulang database E2E, menjalankan kedua seeder,
+membangun frontend `dist-e2e`, lalu menghentikan server uji. Nilai
+`E2E_PASSWORD` hanya berada di environment dan tidak ditulis ke bukti.
+Database `smart_koperasi` dan `smart_koperasi_test` tidak dipakai.
+
+Variabel opsional: `E2E_DATABASE`, `E2E_BACKEND_PORT`, dan
+`E2E_FRONTEND_PORT`. Skrip persiapan menolak nama database yang tidak berakhiran
+`_e2e`. Tangkapan layar disimpan di `evidence/screenshots/`.
+
 ## Akun demo
 
 Seeder membuat akun berikut:

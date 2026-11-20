@@ -96,6 +96,13 @@ KasirKoperasi/
 │   ├── package.json
 │   └── .env.example
 ├── scripts/concurrency-test.mjs     # bukti HP-02, HP-03, HP-04, HP-08
+├── e2e/                              # Playwright UI tests, isolated runner
+│   ├── package.json
+│   ├── playwright.config.js
+│   ├── scripts/prepare-db.sh
+│   ├── scripts/run.sh
+│   ├── support/                      # API setup and session injection
+│   └── tests/                        # desktop and mobile scenarios
 ├── evidence/                        # output verifikasi permanen
 │   ├── concurrency-run-clean.txt
 │   ├── concurrency-run-repeat.txt
@@ -104,7 +111,7 @@ KasirKoperasi/
 │   ├── sample-409.json
 │   ├── sample-stock-movements.txt
 │   ├── README.md
-│   └── screenshots/.gitkeep          # tangkapan layar diisi pemilik
+│   └── screenshots/                  # generated Playwright evidence
 ├── markdown/                        # dokumen konteks AI
 │   ├── REQUIREMENTS.md
 │   ├── PRD.md
