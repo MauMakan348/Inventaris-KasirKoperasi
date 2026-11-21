@@ -2,14 +2,14 @@ name: kudakan-koperasi
 
 services:
   db:
-    image: postgres:16-alpine
+    image: docker.io/library/postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER wajib diisi}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}
       POSTGRES_DB: ${POSTGRES_DB:-smart_koperasi}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./docker/postgres/init/01-create-test-db.sh:/docker-entrypoint-initdb.d/01-create-test-db.sh:ro
+      - ./docker/postgres/init/01-create-test-db.sh:/docker-entrypoint-initdb.d/01-create-test-db.sh:ro,Z
     ports:
       - "127.0.0.1:${DB_HOST_PORT:-5434}:5432"
     healthcheck:

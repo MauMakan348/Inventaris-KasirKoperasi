@@ -1,4 +1,4 @@
-FROM composer:2 AS vendor
+FROM docker.io/library/composer:2 AS vendor
 
 WORKDIR /var/www/html
 
@@ -10,7 +10,7 @@ RUN composer install \
     --optimize-autoloader \
     --no-scripts
 
-FROM php:8.3-cli
+FROM docker.io/library/php:8.5-cli
 
 ARG APP_USER=app
 ARG APP_UID=1000
