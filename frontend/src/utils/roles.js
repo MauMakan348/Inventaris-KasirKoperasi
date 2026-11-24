@@ -1,7 +1,7 @@
 export const ROLE_LABELS = {
   ADMIN: 'Admin',
   CASHIER: 'Kasir',
-  MEMBER: 'Anggota',
+  MEMBER: 'Member',
 }
 
 export const HOME_PATH_BY_ROLE = {

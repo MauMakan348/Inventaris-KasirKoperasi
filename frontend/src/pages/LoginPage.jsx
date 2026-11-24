@@ -54,7 +54,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-card">
         <p className="auth-eyebrow">Kudakan Koperasi</p>
-        <h1>Masuk</h1>
+        <h1>Masukkan</h1>
         <p className="auth-subtitle">Gunakan akun koperasi Anda untuk melanjutkan.</p>
 
         {message && (

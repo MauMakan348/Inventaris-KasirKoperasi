@@ -37,7 +37,8 @@ export default function AppLayout() {
     <div className="app-shell">
       <header className="app-header">
         <Link className="brand" to={homePathForRole(user.role)}>
-          Kudakan Koperasi
+          <img className="brand-logo" src="/logo.png" alt="" aria-hidden="true" />
+          <span>Kudakan Koperasi</span>
         </Link>
         <div className="user-box">
           <span className="user-name">{user.name}</span>
