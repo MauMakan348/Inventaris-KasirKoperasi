@@ -187,7 +187,7 @@ export default function CatalogPage() {
   const canCheckout = !submitting && lines.length > 0
 
   return (
-    <div className="pos-layout">
+    <div className="pos-layout catalog-layout">
       <CatalogGrid
         items={items}
         loading={itemsLoading}

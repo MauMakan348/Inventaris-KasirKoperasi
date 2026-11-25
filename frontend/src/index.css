@@ -481,6 +481,12 @@ a {
   align-items: start;
 }
 
+/* Kolom keranjang anggota 20% lebih sempit daripada POS.
+   Rasio 1,6875:1 membuat lebar kolom kanan = 80% lebar kolom kanan POS. */
+.catalog-layout {
+  grid-template-columns: minmax(0, 1.6875fr) minmax(0, 1fr);
+}
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1028,7 +1034,8 @@ a {
 }
 
 @media (max-width: 900px) {
-  .pos-layout {
+  .pos-layout,
+  .catalog-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
