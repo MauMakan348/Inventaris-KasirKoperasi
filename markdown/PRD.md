@@ -18,7 +18,7 @@
 
 ## 2. User Stories
 
-- **US-01** Sebagai Admin, saya ingin menambah dan mengubah master barang (SKU, nama, harga, stok awal).
+- **US-01** Sebagai Admin, saya ingin menambah dan mengubah master barang (SKU, nama, harga, stok awal, gambar).
 - **US-02** Sebagai Admin, saya ingin mencatat restock dan stock opname agar stok sistem sesuai kondisi fisik.
 - **US-03** Sebagai Admin, saya ingin melihat laporan penjualan per periode.
 - **US-04** Sebagai Kasir, saya ingin men-checkout beberapa barang sekaligus dan mencetak struk.
@@ -83,4 +83,4 @@
 
 ## 5. Di Luar Ruang Lingkup (Belum Ditentukan)
 
-Jangan dibangun tanpa keputusan lanjutan: payment gateway, pembatalan atau retur transaksi, reservasi stok dengan batas waktu bayar, hapus atau nonaktifkan barang, diskon dan harga khusus anggota, pagination dan pencarian lanjutan, notifikasi, upload gambar barang, deployment production.
+Jangan dibangun tanpa keputusan lanjutan: payment gateway, pembatalan atau retur transaksi, reservasi stok dengan batas waktu bayar, hapus atau nonaktifkan barang, diskon dan harga khusus anggota, pagination dan pencarian lanjutan, notifikasi, deployment production.

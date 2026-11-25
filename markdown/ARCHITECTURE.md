@@ -66,32 +66,35 @@ KasirKoperasi/
 │   ├── app/Exceptions/              # API, checkout, dan idempotency exceptions
 │   ├── app/Http/Controllers/Api/    # Auth, Item, Stock, Order, Report
 │   ├── app/Http/Middleware/EnsureRole.php
-│   ├── app/Http/Requests/           # Form requests seluruh endpoint
+│   ├── app/Http/Requests/           # Form requests seluruh endpoint, termasuk unggah gambar
 │   ├── app/Http/Resources/          # Item, Order, StockMovement, User
 │   ├── app/Models/                  # User, Item, Order, OrderItem, StockMovement, IdempotencyKey
 │   ├── app/Repositories/            # Item, Order, StockMovement, Report, Idempotency
 │   ├── app/Services/                # Auth, Item, Stock, Order, Report, CheckoutResult
-│   ├── database/migrations/         # termasuk idempotency_keys
+│   ├── database/migrations/         # termasuk idempotency_keys dan image_path
 │   ├── database/factories/
 │   ├── database/seeders/DatabaseSeeder.php
 │   ├── database/seeders/HorseItemSeeder.php
 │   ├── routes/api.php
-│   ├── tests/Feature/               # Auth, RoleMiddleware, ErrorResponse, Item, Stock,
-│   │   ├── CheckoutTest.php         # Checkout, OrderHistory, Report, HorseItemSeeder
+│   ├── tests/Feature/               # Auth, RoleMiddleware, ErrorResponse, Item, ItemImage,
+│   │   ├── CheckoutTest.php         # Stock, Checkout, OrderHistory, Report, HorseItemSeeder
 │   │   ├── IdempotencyTest.php
 │   │   └── CheckoutRollbackTest.php
+│   ├── tests/Fixtures/images/       # Gambar kecil jpg, png, webp untuk tes unggah
 │   ├── tests/Unit/                  # Example, LockItemsForUpdate
+│   ├── storage/app/public/          # Berkas unggahan, tidak masuk git
+│   ├── public/storage               # Symlink dari storage:link, tidak masuk git
 │   ├── .env.example
 │   ├── composer.json
 │   └── phpunit.xml
 ├── frontend/                        # React + Vite
 │   ├── src/api/                     # Axios dan seluruh pemanggil API
 │   ├── src/context/                 # AuthContext
-│   ├── src/components/              # Layout, cart, picker, alert, route, form
+│   ├── src/components/              # Layout, cart, catalog card, alert, route, form
 │   ├── src/hooks/                   # useCart, useSubmitGuard, useIdempotencyKey
 │   ├── src/pages/                   # Login picker, login per role, register, POS,
 │   │   │                            # catalog, orders, admin
-│   ├── src/utils/                   # checkout, format, labels, roles, idempotency
+│   ├── src/utils/                   # checkout, format, images, labels, roles, idempotency
 │   ├── src/App.jsx
 │   ├── src/main.jsx
 │   ├── package.json
@@ -128,7 +131,7 @@ KasirKoperasi/
 ├── docker-compose.yml                 # PostgreSQL, backend, frontend
 ├── backend/Dockerfile
 ├── frontend/Dockerfile
-├── docker/                             # init DB, entrypoint, Nginx SPA
+├── docker/                             # init DB, entrypoint, Nginx SPA, batas upload PHP
 ├── .env.docker.example
 ├── .gitattributes                      # shell scripts selalu LF
 └── README.md
@@ -143,7 +146,7 @@ Lihat detail kolom di `REQUIREMENTS.md` bagian 4. Ringkasan constraint penting:
 | Tabel | Constraint kunci |
 |---|---|
 | users | UNIQUE(email), CHECK(role IN ...) |
-| items | UNIQUE(sku), CHECK(price > 0), **CHECK(stock >= 0)** |
+| items | UNIQUE(sku), CHECK(price > 0), **CHECK(stock >= 0)**, image_path nullable |
 | orders | UNIQUE(order_code), CHECK(channel, status, payment_method), FK(user_id) |
 | order_items | CHECK(quantity > 0), FK(order_id), FK(item_id) ON DELETE RESTRICT |
 | stock_movements | CHECK(type), CHECK(quantity_change <> 0), CHECK(stock_before >= 0 AND stock_after >= 0) |
@@ -193,6 +196,19 @@ Mengapa aman:
 - Struk berasal dari `GET /orders/{id}` (data order dan order_items snapshot). Klien mencetak lewat `window.print()`.
 - Laporan memakai agregasi SQL (`SUM`, `COUNT`, `GROUP BY`) dengan batas tanggal pada zona waktu `Asia/Makassar`, dikonversi ke UTC saat query.
 
+### 6.5 Unggah gambar barang
+1. Form Request memvalidasi field `image`: berkas, isi jpg/jpeg/png/webp
+   (MIME dari isi, bukan ekstensi), maksimal 2 MB. SVG ditolak.
+2. Controller memanggil `ItemService::uploadImage()`.
+3. Service menyimpan berkas di disk `public` dengan nama acak dari disk,
+   memperbarui `items.image_path`, lalu menghapus berkas lama bila ada.
+4. Penghapusan gambar mengosongkan `image_path` lebih dulu, lalu menghapus
+   berkas lama. Operasi ini tidak menyentuh stok dan tidak memerlukan transaksi
+   database.
+5. `ItemResource` mengembalikan `image_url` relatif (`/storage/...`) atau
+   `null`. Frontend menambahkan origin dari `VITE_API_BASE_URL` agar gambar
+   tetap tampil saat klien dan API memakai port berbeda.
+
 ## 7. Autentikasi & Otorisasi
 
 - Laravel Sanctum token. Token dikirim lewat header `Authorization: Bearer <token>`.
@@ -235,6 +251,8 @@ Seluruh exception dipetakan di satu tempat (`bootstrap/app.php` atau `ApiExcepti
 - Uang berupa integer Rupiah.
 - Catatan idempotency disimpan tanpa TTL. Hanya hasil checkout sukses yang
   disimpan.
+- Berkas gambar tidak disimpan di dalam transaksi database. Bila unggah gagal
+  validasi, tidak ada berkas yang ditulis. Nama berkas selalu dibuat server.
 
 ## 10. Catatan Lingkungan Demo
 
@@ -243,6 +261,10 @@ Seluruh exception dipetakan di satu tempat (`bootstrap/app.php` atau `ApiExcepti
 - Docker Compose menyediakan PostgreSQL 16 dengan volume `pgdata`, backend
   Laravel, dan frontend Nginx. Backend memakai `artisan serve` multi-worker
   untuk demo/pengembangan; produksi nyata memakai Nginx + PHP-FPM.
+- Unggahan gambar disimpan pada volume `backend_storage` di
+  `/var/www/html/storage/app/public`. Entrypoint menjalankan `storage:link` bila
+  symlink `public/storage` belum ada, sehingga aman diulang. Berkas unggahan
+  tidak masuk git.
 - Jalankan tes di kontainer dengan `DB_DATABASE=smart_koperasi_test`. Jangan
   menjalankan `php artisan test` tanpa override itu karena `RefreshDatabase`
   dapat menghapus database aplikasi.

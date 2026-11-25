@@ -57,6 +57,10 @@ merek. Jangan memakai `--primary` untuk pesan sukses atau gagal.
 | Badge role | `.role-badge` | Huruf kapital; di header memakai latar putih transparan dan teks putih |
 | Pesan gagal | `.alert-error` | Teks `--danger`, latar `--danger-soft`, garis kiri `--danger` |
 | Pesan sukses | `.alert-success` | Teks `--success`, latar `--success-soft`, garis `--success-border` |
+| Kartu katalog | `.catalog-card` | Gambar 1:1, nama maksimal 2 baris, harga tebal `--primary`, badge stok, tombol tambah selebar kartu |
+| Placeholder gambar | `.catalog-placeholder` | SVG inline 1:1 dengan `--primary-soft` dan `--primary`, `aria-label` "Gambar barang belum tersedia" |
+| Badge stok | `.stock-badge` | Pil `--primary-soft` dengan teks `--primary-dark`; stok habis memakai `--danger-soft` dan `--danger` |
+| Thumbnail admin | `.item-thumbnail` | Kotak 3rem × 3rem, `object-fit: cover`, garis `--border` |
 | Fokus keyboard | `:focus-visible` | Outline 2px `--primary` pada kartu role; kontrol lain memakai bawaan peramban |
 
 ## 5. Halaman dan rute
@@ -95,7 +99,26 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 6. Pemisahan ini murni UX. Otorisasi tetap diperiksa server pada setiap
    endpoint; UI tidak pernah menjadi penentu hak akses.
 
-## 7. Responsif dan cetak
+## 7. Kartu katalog anggota
+
+1. Grid memakai `repeat(auto-fill, minmax(9.5rem, 1fr))`; satu kartu satu
+   barang. Pencarian nama/SKU tetap di atas grid.
+2. Media selalu kotak: `aspect-ratio: 1 / 1`, gambar `object-fit: fill` agar
+   memenuhi kotak penuh (gambar non-persegi boleh tampak gepeng). Atribut
+   `alt` berisi nama barang dan `loading="lazy"`.
+3. Tanpa gambar, tampil placeholder SVG inline 1:1 dengan latar
+   `--primary-soft`; bentuk memakai `--primary` pada opasitas 0,55.
+4. Nama barang maksimal 2 baris (`-webkit-line-clamp: 2`). Harga memakai
+   `formatRupiah`, tebal, warna `--primary` (kontras 6,47:1 di `--surface`).
+5. Badge stok memakai pil; stok 0 menampilkan teks `Habis` dengan warna
+   `--danger` di `--danger-soft` (5,75:1). Kartu habis meredupkan media dan
+   menonaktifkan tombol `Tambah`.
+6. Tombol `Tambah` berada di dasar kartu, selebar kartu, memakai
+   `.btn.btn-primary.btn-small`.
+7. Perubahan ini hanya untuk katalog anggota; `ItemPicker` milik POS tidak
+   diubah.
+
+## 8. Responsif dan cetak
 
 - `max-width: 640px`: padding kartu auth, header, navigasi, dan konten menyusut.
 - `max-width: 900px`: grid POS, katalog, laporan, dan tabel berubah menjadi satu
@@ -105,7 +128,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 - Latar halaman login memakai GIF `frontend/public/login-bg.gif` dengan lapisan
   `--bg` 50% agar form tetap terbaca.
 
-## 8. Log perubahan desain
+## 9. Log perubahan desain
 
 | Fase | Perubahan |
 |---|---|
@@ -115,3 +138,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Setelah 11D | Label badge MEMBER memakai teks "MEMBER" (sebelumnya "Anggota"). |
 | Setelah 11D | Halaman login memakai GIF latar penuh dengan lapisan `--bg` 50%; judul halaman login menjadi "Masukkan" (kemudian diganti pada Fase 12). |
 | Fase 12 | `/login` menjadi pemilih role; tiga rute login per role; kartu role baru memakai token yang ada tanpa warna baru. |
+| Fase 13 | Katalog anggota memakai grid kartu 1:1 (gambar `object-fit: fill`, nama 2 baris, harga `--primary`, badge stok, tombol tambah, placeholder SVG). Admin mendapat thumbnail dan editor gambar pada form barang. |

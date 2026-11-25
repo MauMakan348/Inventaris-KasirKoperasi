@@ -131,6 +131,31 @@ langsung dicabut, sesi tidak disimpan, dan halaman menampilkan pesan
 `Akun ini bukan akun <Role>. Gunakan halaman login yang sesuai.` Pemisahan ini
 hanya untuk kenyamanan; otorisasi tetap diperiksa server pada setiap endpoint.
 
+## Gambar barang
+
+Admin dapat mengunggah gambar dari menu `Kelola Barang`, baik saat menambah
+barang (dua langkah: barang disimpan dulu, lalu gambar diunggah) maupun saat
+mengubah barang. Format yang diterima JPG, PNG, dan WebP, maksimal 2 MB. SVG
+ditolak. Nama berkas dibuat acak oleh server; gambar lama dihapus saat diganti
+atau dihapus.
+
+Gambar disimpan di disk `public` Laravel. Untuk instalasi tanpa Docker, jalankan
+sekali:
+
+```bash
+cd backend
+php artisan storage:link
+```
+
+API mengembalikan `image_url` relatif (`/storage/items/...`). Frontend
+menambahkan origin dari `VITE_API_BASE_URL`, jadi pastikan variabel itu menunjuk
+ke API yang benar. Di Docker, unggahan berada pada volume `backend_storage`, dan
+entrypoint menjalankan `storage:link` bila symlink belum ada.
+
+Katalog anggota menampilkan barang sebagai kartu dengan gambar 1:1. Barang tanpa
+gambar memakai placeholder. Kartu stok 0 menampilkan `Habis` dan tombol tambah
+nonaktif.
+
 ## Menjalankan dengan Docker
 
 Prasyarat: Docker Engine dan Docker Compose v2. Docker Compose memakai tiga

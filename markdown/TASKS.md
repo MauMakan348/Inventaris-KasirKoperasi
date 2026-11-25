@@ -185,6 +185,21 @@
 - [x] Perbarui `README.md`, `DESIGN.md` (tabel halaman dan log perubahan), dan `ARCHITECTURE.md` (pohon file dan rute).
 - [x] Verifikasi: lint, build, E2E, dan pemeriksaan manual ketiga halaman login.
 
+## Fase 13. Gambar Barang dan Tampilan Kartu pada Katalog Anggota
+
+- [x] Migrasi: kolom `image_path` (nullable) pada `items`; `migrate:rollback` dan `migrate:fresh --seed` tetap bersih.
+- [x] Endpoint `POST /api/items/{id}/image` (multipart, ADMIN) dan `DELETE /api/items/{id}/image` (ADMIN): hanya jpg/jpeg/png/webp, maksimal 2 MB, SVG ditolak, nama file acak, gambar lama dihapus saat diganti.
+- [x] `ItemResource` menambah `image_url` (nullable, path relatif `/storage/...`); frontend membangun URL absolut dari origin API.
+- [x] Penyimpanan: disk `public` dan `storage:link`; berkas unggahan tidak masuk git; Docker: volume permanen untuk unggahan dan `storage:link` di entrypoint; batas upload PHP disesuaikan.
+- [x] Tes backend: unggah valid (jpg/png/webp), tipe dan ukuran salah ditolak, SVG ditolak, 401/403/404, ganti dan hapus menghapus berkas, `image_url` muncul di daftar barang; seluruh tes lama tetap lulus tanpa diubah.
+- [x] Admin: kolom thumbnail pada tabel, unggah/ganti/hapus gambar di form ubah, unggah saat tambah barang (dua langkah dengan penanganan gagal sebagian), pratinjau sebelum unggah.
+- [x] Katalog anggota: grid kartu (gambar 1:1, nama maksimal 2 baris, harga, badge stok, tombol tambah), placeholder 1:1 bila tanpa gambar, kartu "Habis" nonaktif, pencarian tetap berfungsi, POS tidak berubah.
+- [x] Gambar selalu 1:1 dan memenuhi kotak (`aspect-ratio: 1 / 1`, `object-fit: fill`, boleh tampak gepeng), dengan `alt` dan `loading="lazy"`.
+- [x] Uji E2E: unggah gambar, kartu 1:1 terukur, placeholder, kartu habis, tambah ke keranjang dari kartu; stabil pada dua run; E2E membersihkan berkas unggahannya.
+- [x] Perbarui tangkapan layar katalog dan tambah tangkapan unggah gambar di `evidence/screenshots/`.
+- [x] Perbarui dokumen: REQUIREMENTS, PRD (hapus "upload gambar" dari luar ruang lingkup), ARCHITECTURE, RULES (aturan unggah file), DESIGN (spesifikasi kartu), CODE_REVIEW, README.
+- [ ] Verifikasi manual: unggah gambar lebar, tinggi, dan kecil; cek tampilan ponsel; Docker dengan volume unggahan.
+
 ## Definition of Done
 
 Pekerjaan dianggap selesai apabila:

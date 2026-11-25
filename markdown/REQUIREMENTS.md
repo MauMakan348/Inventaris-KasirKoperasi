@@ -47,6 +47,7 @@ Semua nilai uang disimpan sebagai **bilangan bulat Rupiah** (tanpa desimal). Sem
 | name | VARCHAR(150) | Wajib |
 | price | BIGINT | CHECK `price > 0` |
 | stock | INTEGER | NOT NULL, **CHECK `stock >= 0`** |
+| image_path | VARCHAR(255) | Nullable. Path relatif pada disk `public`; nama file dibuat acak oleh server |
 | created_at, updated_at | TIMESTAMP | |
 
 ### 4.3 orders (Transaksi)
@@ -136,6 +137,8 @@ Prefix seluruh endpoint: `/api`. Kolom "Akses" menunjukkan role yang diizinkan.
 | GET | `/items/{id}` | Semua role | Detail satu barang |
 | POST | `/items` | ADMIN | Menambah barang baru |
 | PUT | `/items/{id}` | ADMIN | Mengubah nama, SKU, harga (bukan stok) |
+| POST | `/items/{id}/image` | ADMIN | Mengunggah atau mengganti gambar barang (multipart, field `image`). Respons item dengan `image_url` |
+| DELETE | `/items/{id}/image` | ADMIN | Menghapus gambar barang. Respons item dengan `image_url` bernilai `null` |
 
 ### 5.3 Stok
 | Method | Endpoint | Akses | Fungsi |
@@ -217,6 +220,17 @@ Header `Idempotency-Key` dikirim oleh klien, bukan sebagai field body.
 ```json
 { "actual_stock": 37, "note": "Hasil hitung fisik" }
 ```
+
+**POST `/api/items/1/image`**
+
+Body `multipart/form-data` dengan field `image`. Format yang diterima: jpg,
+jpeg, png, dan webp. Ukuran maksimal 2 MB. Tipe diperiksa dari isi berkas, jadi
+SVG dengan ekstensi gambar tetap ditolak. Server menyimpan berkas dengan nama
+acak di disk `public` dan menghapus gambar lama saat gambar diganti atau
+dihapus.
+
+Setiap payload item menyertakan `image_url`: path relatif `/storage/...` atau
+`null` bila belum ada gambar. Klien membangun URL absolut dari origin API.
 
 ## 7. Format Respons
 

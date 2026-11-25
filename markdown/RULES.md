@@ -72,6 +72,17 @@ Aturan wajib untuk seluruh kode yang dihasilkan, baik oleh manusia maupun AI (op
 4. Gunakan *mass assignment protection* (`$fillable`). Field seperti `role`, `stock`, `price` tidak boleh ikut ter-assign dari input yang tidak semestinya.
 5. File `.env` tidak boleh masuk repository. Sediakan `.env.example` tanpa nilai rahasia.
 6. CORS hanya mengizinkan origin klien yang dikonfigurasi.
+7. Unggah berkas hanya untuk ADMIN. Validasi tipe memakai isi berkas
+   (`mimetypes`), bukan ekstensi atau `Content-Type` dari klien. SVG selalu
+   ditolak.
+8. Batas ukuran berkas unggah adalah 2 MB dan diperiksa server. Batas PHP
+   (`upload_max_filesize`, `post_max_size`) harus lebih besar dari batas
+   aplikasi.
+9. Nama berkas dibuat server (acak). Nama asli dari klien tidak pernah dipakai
+   sebagai path.
+10. Simpan hanya di disk `public` dengan path relatif pada database. Berkas
+    unggahan tidak masuk git. Hapus berkas lama saat gambar diganti atau
+    dihapus.
 
 ## 7. Aturan Pengujian
 
