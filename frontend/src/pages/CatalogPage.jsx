@@ -4,8 +4,8 @@ import { parseApiError } from '../api/errors'
 import { listItems } from '../api/items'
 import { checkout as submitOrder } from '../api/orders'
 import CartTable from '../components/CartTable'
+import CatalogGrid from '../components/CatalogGrid'
 import ErrorAlert from '../components/ErrorAlert'
-import ItemPicker from '../components/ItemPicker'
 import StockShortageAlert from '../components/StockShortageAlert'
 import { useCart } from '../hooks/useCart'
 import { useIdempotencyKey } from '../hooks/useIdempotencyKey'
@@ -188,7 +188,7 @@ export default function CatalogPage() {
 
   return (
     <div className="pos-layout">
-      <ItemPicker
+      <CatalogGrid
         items={items}
         loading={itemsLoading}
         error={itemsError}

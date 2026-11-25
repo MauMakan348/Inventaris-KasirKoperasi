@@ -1,13 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { parseApiError } from '../api/errors'
-import { createItem, listItems, updateItem } from '../api/items'
+import {
+  createItem,
+  deleteItemImage,
+  listItems,
+  updateItem,
+  uploadItemImage,
+} from '../api/items'
 import ErrorAlert from '../components/ErrorAlert'
 import FormField from '../components/FormField'
 import Loading from '../components/Loading'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { formatRupiah } from '../utils/format'
+import { buildImageUrl } from '../utils/images'
 
 const EMPTY_FORM = { sku: '', name: '', price: '', stock: '' }
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
 function toInteger(value) {
   return value === '' ? undefined : Number(value)
@@ -18,14 +27,23 @@ export default function AdminItemsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState('')
+  const [warningMessage, setWarningMessage] = useState('')
 
   const [formMode, setFormMode] = useState(null)
-  const [editingId, setEditingId] = useState(null)
+  const [editingItem, setEditingItem] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [formError, setFormError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
 
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(null)
+  const [imageError, setImageError] = useState('')
+
+  const imageInputRef = useRef(null)
   const { submitting, run } = useSubmitGuard()
+
+  const editingId = editingItem?.id ?? null
+  const isEditing = formMode === 'edit'
 
   const loadItems = useCallback(async () => {
     try {
@@ -70,18 +88,40 @@ export default function AdminItemsPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!imagePreview) {
+      return undefined
+    }
+
+    return () => {
+      URL.revokeObjectURL(imagePreview)
+    }
+  }, [imagePreview])
+
+  function resetImageInput() {
+    setImageFile(null)
+    setImagePreview(null)
+    setImageError('')
+
+    if (imageInputRef.current) {
+      imageInputRef.current.value = ''
+    }
+  }
+
   function openCreateForm() {
     setFormMode('create')
-    setEditingId(null)
+    setEditingItem(null)
     setForm(EMPTY_FORM)
     setFormError(null)
     setFieldErrors({})
     setSuccessMessage('')
+    setWarningMessage('')
+    resetImageInput()
   }
 
   function openEditForm(item) {
     setFormMode('edit')
-    setEditingId(item.id)
+    setEditingItem(item)
     setForm({
       sku: item.sku,
       name: item.name,
@@ -91,17 +131,65 @@ export default function AdminItemsPage() {
     setFormError(null)
     setFieldErrors({})
     setSuccessMessage('')
+    setWarningMessage('')
+    resetImageInput()
   }
 
   function closeForm() {
     setFormMode(null)
-    setEditingId(null)
+    setEditingItem(null)
     setFormError(null)
     setFieldErrors({})
+    resetImageInput()
   }
 
   function setField(name, value) {
     setForm((current) => ({ ...current, [name]: value }))
+  }
+
+  function handleImageChange(event) {
+    const file = event.target.files?.[0] ?? null
+
+    setImageError('')
+
+    if (!file) {
+      setImageFile(null)
+      setImagePreview(null)
+
+      return
+    }
+
+    // Client-side checks are UX only; the server re-validates the file.
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setImageError('Gambar harus berformat JPG, PNG, atau WebP.')
+      event.target.value = ''
+      setImageFile(null)
+      setImagePreview(null)
+
+      return
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setImageError('Ukuran gambar maksimal 2 MB.')
+      event.target.value = ''
+      setImageFile(null)
+      setImagePreview(null)
+
+      return
+    }
+
+    setImageFile(file)
+    setImagePreview(URL.createObjectURL(file))
+  }
+
+  function applyFormError(saveError) {
+    const parsed = parseApiError(saveError)
+
+    if (parsed.status === 422 && Object.keys(parsed.fieldErrors).length > 0) {
+      setFieldErrors(parsed.fieldErrors)
+    } else {
+      setFormError(parsed)
+    }
   }
 
   function handleSubmit(event) {
@@ -111,40 +199,124 @@ export default function AdminItemsPage() {
       setFormError(null)
       setFieldErrors({})
       setSuccessMessage('')
+      setWarningMessage('')
 
-      try {
-        if (formMode === 'create') {
-          await createItem({
-            sku: form.sku,
-            name: form.name,
-            price: toInteger(form.price),
-            stock: toInteger(form.stock),
-          })
-        } else {
+      if (isEditing) {
+        try {
           await updateItem(editingId, {
             sku: form.sku,
             name: form.name,
             price: toInteger(form.price),
           })
+        } catch (saveError) {
+          applyFormError(saveError)
+
+          return
         }
 
-        const message = formMode === 'create' ? 'Barang berhasil ditambahkan.' : 'Barang berhasil diubah.'
         closeForm()
-        setSuccessMessage(message)
+        setSuccessMessage('Barang berhasil diubah.')
         await loadItems()
-      } catch (saveError) {
-        const parsed = parseApiError(saveError)
 
-        if (parsed.status === 422 && Object.keys(parsed.fieldErrors).length > 0) {
-          setFieldErrors(parsed.fieldErrors)
+        return
+      }
+
+      let created
+
+      try {
+        created = await createItem({
+          sku: form.sku,
+          name: form.name,
+          price: toInteger(form.price),
+          stock: toInteger(form.stock),
+        })
+      } catch (saveError) {
+        applyFormError(saveError)
+
+        return
+      }
+
+      const pendingImage = imageFile
+
+      closeForm()
+      setSuccessMessage('Barang berhasil ditambahkan.')
+      await loadItems()
+
+      if (!pendingImage) {
+        return
+      }
+
+      // Second step: the item already exists, so a failed upload must not
+      // pretend the item creation failed.
+      try {
+        await uploadItemImage(created.id, pendingImage)
+        setSuccessMessage('Barang berhasil ditambahkan beserta gambarnya.')
+        await loadItems()
+      } catch (uploadError) {
+        setWarningMessage(
+          `Barang berhasil ditambahkan, tetapi gambar gagal diunggah: ${parseApiError(uploadError).message} Buka tombol Ubah untuk mengunggah ulang.`,
+        )
+      }
+    })
+  }
+
+  function handleUploadImage() {
+    if (!imageFile || !editingId) {
+      return
+    }
+
+    const file = imageFile
+
+    run(async () => {
+      setImageError('')
+      setFormError(null)
+      setSuccessMessage('')
+      setWarningMessage('')
+
+      try {
+        const updated = await uploadItemImage(editingId, file)
+        setEditingItem(updated)
+        resetImageInput()
+        setSuccessMessage('Gambar barang berhasil disimpan.')
+        await loadItems()
+      } catch (uploadError) {
+        const parsed = parseApiError(uploadError)
+
+        if (parsed.fieldErrors.image) {
+          setImageError(parsed.fieldErrors.image)
         } else {
-          setFormError(parsed)
+          setImageError(parsed.message)
         }
       }
     })
   }
 
-  const isEditing = formMode === 'edit'
+  function handleDeleteImage() {
+    if (!editingId) {
+      return
+    }
+
+    run(async () => {
+      setImageError('')
+      setFormError(null)
+      setSuccessMessage('')
+      setWarningMessage('')
+      resetImageInput()
+
+      try {
+        const updated = await deleteItemImage(editingId)
+        setEditingItem(updated)
+        setSuccessMessage('Gambar barang berhasil dihapus.')
+        await loadItems()
+      } catch (deleteError) {
+        const parsed = parseApiError(deleteError)
+        setImageError(parsed.fieldErrors.image || parsed.message)
+      }
+    })
+  }
+
+  const existingImageUrl = editingItem ? buildImageUrl(editingItem.image_url) : null
+  const shownImageUrl = imagePreview || existingImageUrl
 
   return (
     <div className="stack">
@@ -199,6 +371,54 @@ export default function AdminItemsPage() {
               )}
             </div>
 
+            <div className="item-image-editor">
+              <div className="item-image-preview">
+                {shownImageUrl ? (
+                  <img src={shownImageUrl} alt={`Pratinjau gambar ${form.name || 'barang'}`} />
+                ) : (
+                  <span className="muted-text">Belum ada gambar.</span>
+                )}
+              </div>
+
+              <div className="item-image-controls">
+                <label htmlFor="item-image">
+                  Gambar barang{isEditing ? '' : ' (opsional)'}
+                </label>
+                <input
+                  ref={imageInputRef}
+                  id="item-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                />
+                <p className="field-help">Format JPG, PNG, atau WebP. Maksimal 2 MB.</p>
+                {imageError && <p className="field-error">{imageError}</p>}
+
+                <div className="button-row">
+                  {imageFile && (
+                    <button
+                      className="btn btn-primary btn-small"
+                      type="button"
+                      onClick={handleUploadImage}
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Mengunggah...' : existingImageUrl ? 'Ganti Gambar' : 'Unggah Gambar'}
+                    </button>
+                  )}
+                  {isEditing && existingImageUrl && !imageFile && (
+                    <button
+                      className="btn btn-ghost btn-small"
+                      type="button"
+                      onClick={handleDeleteImage}
+                      disabled={submitting}
+                    >
+                      Hapus Gambar
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="button-row">
               <button className="btn btn-primary" type="submit" disabled={submitting}>
                 {submitting ? 'Menyimpan...' : 'Simpan'}
@@ -225,6 +445,12 @@ export default function AdminItemsPage() {
           </p>
         )}
 
+        {warningMessage && (
+          <p className="alert-warning" role="alert">
+            {warningMessage}
+          </p>
+        )}
+
         {loading && <Loading label="Memuat barang..." />}
 
         {error && (
@@ -242,6 +468,7 @@ export default function AdminItemsPage() {
             <table className="data-table">
               <thead>
                 <tr>
+                  <th scope="col">Gambar</th>
                   <th scope="col">SKU</th>
                   <th scope="col">Nama</th>
                   <th scope="col">Harga</th>
@@ -252,23 +479,34 @@ export default function AdminItemsPage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.sku}</td>
-                    <td>{item.name}</td>
-                    <td>{formatRupiah(item.price)}</td>
-                    <td>{item.stock}</td>
-                    <td>
-                      <button
-                        className="btn btn-ghost btn-small"
-                        type="button"
-                        onClick={() => openEditForm(item)}
-                      >
-                        Ubah
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {items.map((item) => {
+                  const thumbnail = buildImageUrl(item.image_url)
+
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        {thumbnail ? (
+                          <img className="item-thumbnail" src={thumbnail} alt="" loading="lazy" />
+                        ) : (
+                          <span className="item-thumbnail item-thumbnail-empty" aria-hidden="true" />
+                        )}
+                      </td>
+                      <td>{item.sku}</td>
+                      <td>{item.name}</td>
+                      <td>{formatRupiah(item.price)}</td>
+                      <td>{item.stock}</td>
+                      <td>
+                        <button
+                          className="btn btn-ghost btn-small"
+                          type="button"
+                          onClick={() => openEditForm(item)}
+                        >
+                          Ubah
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
