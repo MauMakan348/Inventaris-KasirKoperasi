@@ -94,4 +94,15 @@ class ItemRepository
             ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
             ->exists();
     }
+
+    /**
+     * Store or clear the relative image path of an item.
+     */
+    public function setImagePath(Item $item, ?string $path): Item
+    {
+        $item->image_path = $path;
+        $item->save();
+
+        return $item;
+    }
 }

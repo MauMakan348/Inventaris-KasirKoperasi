@@ -20,6 +20,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('role:ADMIN')->group(function (): void {
         Route::post('/items', [ItemController::class, 'store']);
         Route::put('/items/{id}', [ItemController::class, 'update'])->whereNumber('id');
+        Route::post('/items/{id}/image', [ItemController::class, 'uploadImage'])->whereNumber('id');
+        Route::delete('/items/{id}/image', [ItemController::class, 'deleteImage'])->whereNumber('id');
 
         Route::post('/items/{id}/restock', [StockController::class, 'restock'])->whereNumber('id');
         Route::post('/items/{id}/stock-opname', [StockController::class, 'opname'])->whereNumber('id');

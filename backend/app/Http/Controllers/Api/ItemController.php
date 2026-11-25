@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreItemImageRequest;
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Http\Resources\ItemResource;
@@ -48,5 +49,25 @@ class ItemController extends Controller
         $item = $this->itemService->show($id);
 
         return new ItemResource($this->itemService->update($item, $request->validated()));
+    }
+
+    /**
+     * Upload or replace the item image.
+     */
+    public function uploadImage(StoreItemImageRequest $request, int $id): ItemResource
+    {
+        $item = $this->itemService->show($id);
+
+        return new ItemResource($this->itemService->uploadImage($item, $request->file('image')));
+    }
+
+    /**
+     * Remove the item image.
+     */
+    public function deleteImage(int $id): ItemResource
+    {
+        $item = $this->itemService->show($id);
+
+        return new ItemResource($this->itemService->deleteImage($item));
     }
 }

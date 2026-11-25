@@ -27,10 +27,11 @@ WORKDIR /var/www/html
 COPY --from=vendor /var/www/html/vendor ./vendor
 COPY backend .
 COPY docker/backend/entrypoint.sh ./docker/backend/entrypoint.sh
+COPY docker/backend/uploads.ini /usr/local/etc/php/conf.d/99-uploads.ini
 
 RUN sed -i 's/\r$//' /var/www/html/docker/backend/entrypoint.sh \
-    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chown -R "${APP_USER}:${APP_USER}" storage bootstrap/cache
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs storage/app/public bootstrap/cache \
+    && chown -R "${APP_USER}:${APP_USER}" storage bootstrap/cache public
 
 USER ${APP_USER}
 

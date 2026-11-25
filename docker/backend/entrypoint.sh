@@ -19,4 +19,9 @@ if [ "$user_count" = "0" ]; then
     php artisan db:seed --class=DatabaseSeeder --force
 fi
 
+# Aman diulang: symlink hanya dibuat bila belum ada.
+if [ ! -L public/storage ]; then
+    php artisan storage:link
+fi
+
 exec "$@"

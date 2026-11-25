@@ -24,6 +24,7 @@ class ItemResource extends JsonResource
             'name' => $this->name,
             'price' => $this->price,
             'stock' => $this->stock,
+            'image_url' => $this->image_path === null ? null : '/storage/'.$this->image_path,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
