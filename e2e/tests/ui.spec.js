@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import {
   checkout,
   createItem,
+  deleteItemImage,
   getItem,
   getOrder,
   listItems,
@@ -16,6 +17,12 @@ import {
 } from '../support/api.js'
 import { installSession } from '../support/session.js'
 
+// 1x1 PNG. The E2E upload only needs a real image payload, not a large file.
+const PNG_BUFFER = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 const password = process.env.E2E_PASSWORD
 const users = {
   admin: 'admin@example.test',
@@ -24,6 +31,7 @@ const users = {
 }
 let tokens
 let adminItem
+const uploadedImageItemIds = []
 
 function businessToday() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -60,6 +68,16 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 test.afterEach(async ({}, testInfo) => {
   expect(testInfo._browserErrors || []).toEqual([])
+})
+
+test.afterAll(async () => {
+  if (!tokens?.admin) {
+    return
+  }
+
+  for (const id of uploadedImageItemIds) {
+    await deleteItemImage(tokens.admin, id).catch(() => {})
+  }
 })
 
 async function openAs(context, page, role, path) {
@@ -165,7 +183,6 @@ test('member registration and catalog', async ({ page }) => {
   await page.getByRole('button', { name: 'Daftar' }).click()
   await expect(page).toHaveURL(/\/catalog$/)
   await expect(page.getByText('Pembayaran dicatat sebagai transfer.')).toBeVisible()
-  await page.screenshot({ path: '../evidence/screenshots/10-catalog.png', fullPage: true })
 })
 
 test('admin item, duplicate, edit, stock movements and report', async ({ context, page }) => {
@@ -306,7 +323,7 @@ test('member order history and private receipt', async ({ context, page }) => {
   const item = await createItem(tokens.admin, { sku: uniqueSku('member'), name: 'Pakan Member E2E', price: 9000, stock: 4 })
   const order = await checkout(tokens.cashier, [{ item_id: item.id, quantity: 1 }])
   await openAs(context, page, 'member', '/catalog')
-  await page.locator('.item-card').filter({ hasText: item.name }).getByRole('button', { name: 'Tambah' }).click()
+  await page.locator('.catalog-card').filter({ hasText: item.name }).getByRole('button', { name: 'Tambah' }).click()
   await page.getByRole('button', { name: 'Pesan Sekarang' }).click()
   await expect(page.getByRole('heading', { name: 'Pesanan berhasil' })).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/11-member-success.png', fullPage: true })
@@ -323,4 +340,72 @@ test('cashier history shows actor', async ({ context, page }) => {
   await expect(page.getByRole('heading', { name: 'Riwayat Transaksi' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Pelaku' })).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/12-orders-cashier.png', fullPage: true })
+})
+
+test('admin uploads item image and catalog cards stay square', async ({ context, page }) => {
+  const sku = uniqueSku('image')
+  const name = 'Kuda Bergambar E2E'
+  const soldOutName = 'Kuda Stok Kosong E2E'
+
+  await openAs(context, page, 'admin', '/admin/items')
+  await page.getByRole('button', { name: 'Tambah Barang' }).click()
+  await page.getByLabel('SKU').fill(sku)
+  await page.getByLabel('Nama').fill(name)
+  await page.getByLabel('Harga').fill('25000')
+  await page.getByLabel('Stok awal').fill('3')
+  await page.getByLabel(/Gambar barang/).setInputFiles({
+    name: 'kuda.png',
+    mimeType: 'image/png',
+    buffer: PNG_BUFFER,
+  })
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.getByRole('status')).toContainText('beserta gambarnya')
+
+  const row = page.locator('tr').filter({ hasText: name })
+  await expect(row.locator('img.item-thumbnail')).toBeVisible()
+  await row.getByRole('button', { name: 'Ubah' }).click()
+  await expect(page.locator('.item-image-preview img')).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/02b-admin-item-image.png', fullPage: true })
+  await page.getByRole('button', { name: 'Batal' }).click()
+
+  const item = (await listItems(tokens.admin)).find((entry) => entry.sku === sku)
+  expect(item.image_url).toMatch(/^\/storage\/items\//)
+  uploadedImageItemIds.push(item.id)
+
+  await createItem(tokens.admin, {
+    sku: uniqueSku('soldout'),
+    name: soldOutName,
+    price: 8000,
+    stock: 0,
+  })
+
+  await openAs(context, page, 'member', '/catalog')
+
+  const card = page.locator('.catalog-card').filter({ hasText: name })
+  const image = card.getByRole('img', { name })
+  await expect(image).toBeVisible()
+  expect(await image.getAttribute('loading')).toBe('lazy')
+
+  const imageBox = await image.boundingBox()
+  expect(imageBox.width).toBeCloseTo(imageBox.height, 0)
+
+  const soldOutCard = page.locator('.catalog-card').filter({ hasText: soldOutName })
+  const placeholder = soldOutCard.getByRole('img', { name: 'Gambar barang belum tersedia' })
+  await expect(placeholder).toBeVisible()
+
+  const placeholderBox = await placeholder.boundingBox()
+  expect(placeholderBox.width).toBeCloseTo(placeholderBox.height, 0)
+
+  await expect(soldOutCard.locator('.stock-badge')).toHaveText('Habis')
+  await expect(soldOutCard.getByRole('button', { name: 'Tambah' })).toBeDisabled()
+
+  await page.getByLabel('Cari barang').fill(name)
+  await expect(card).toBeVisible()
+  await expect(soldOutCard).toBeHidden()
+  await page.getByLabel('Cari barang').fill('')
+
+  await card.getByRole('button', { name: 'Tambah' }).click()
+  await expect(page.getByLabel(`Jumlah ${name}`)).toHaveValue('1')
+  await expect(page.getByText('Total (perkiraan):')).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/10-catalog.png', fullPage: true })
 })

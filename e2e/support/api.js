@@ -45,6 +45,31 @@ export async function listItems(token) {
   return request('/items', { token })
 }
 
+export async function uploadItemImage(token, id, buffer, filename = 'e2e.png', contentType = 'image/png') {
+  const form = new FormData()
+  form.append('image', new Blob([buffer], { type: contentType }), filename)
+  const response = await fetch(`${apiBaseURL}/items/${id}/image`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: form,
+  })
+  const json = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(json.message || `HTTP ${response.status}`)
+    error.status = response.status
+    error.body = json
+    throw error
+  }
+  return json.data
+}
+
+export async function deleteItemImage(token, id) {
+  return request(`/items/${id}/image`, { token, method: 'DELETE' })
+}
+
 export async function getItem(token, id) {
   return request(`/items/${id}`, { token })
 }

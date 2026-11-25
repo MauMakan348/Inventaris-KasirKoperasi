@@ -14,6 +14,7 @@ test('mobile catalog and cashier screenshots', async ({ context, page }) => {
   await installSession(context, member.token)
   await page.goto('/catalog')
   await expect(page.getByRole('heading', { name: 'Keranjang' })).toBeVisible()
+  await expect(page.locator('.catalog-card').first()).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/mobile-02-catalog.png', fullPage: true })
 
   const cashier = await login('cashier2@example.test', password)

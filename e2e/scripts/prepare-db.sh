@@ -47,3 +47,4 @@ php artisan migrate:fresh --force
 php artisan db:seed --class=DatabaseSeeder --force
 php artisan db:seed --class=HorseItemSeeder --force
 php artisan cache:clear
+[ -L public/storage ] || php artisan storage:link
