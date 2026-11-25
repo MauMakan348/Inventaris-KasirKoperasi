@@ -19,9 +19,11 @@ Tidak ada kredensial atau nilai sensitif di berkas bukti.
 ## Screenshot Playwright
 
 `evidence/screenshots/` berisi tangkapan layar otomatis dari `cd e2e && npm test`.
-Nama deterministik ditimpa setiap run. Berkas mencakup login, admin, stok,
-laporan, POS sukses/409/idempotency, struk, katalog, riwayat, dan tiga tampilan
-mobile. Screenshot diambil tanpa mengisi password pada halaman login.
+Nama deterministik ditimpa setiap run. Berkas mencakup pemilih role
+(`01-login.png`), tiga halaman login per role (`01b-login-member.png`,
+`01c-login-cashier.png`, `01d-login-admin.png`), admin, stok, laporan, POS
+sukses/409/idempotency, struk, katalog, riwayat, dan tiga tampilan mobile.
+Screenshot diambil tanpa mengisi password pada halaman login.
 
 Kredensial demo dibaca dari environment; nilainya tidak disalin ke bukti atau
 dokumentasi.

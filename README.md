@@ -113,6 +113,24 @@ cd frontend
 npm run dev
 ```
 
+## Halaman login per role
+
+`/login` menampilkan pemilih role. Setiap role punya halaman login sendiri:
+
+| Role | Rute |
+|---|---|
+| Anggota | `/login/member` |
+| Kasir | `/login/cashier` |
+| Admin | `/login/admin` |
+
+Pemilih role meneruskan parameter `next` ke halaman role. Tautan
+`Daftar sebagai anggota` hanya muncul di `/login/member`.
+
+Bila kredensial benar tetapi role akun tidak cocok dengan halaman, token
+langsung dicabut, sesi tidak disimpan, dan halaman menampilkan pesan
+`Akun ini bukan akun <Role>. Gunakan halaman login yang sesuai.` Pemisahan ini
+hanya untuk kenyamanan; otorisasi tetap diperiksa server pada setiap endpoint.
+
 ## Menjalankan dengan Docker
 
 Prasyarat: Docker Engine dan Docker Compose v2. Docker Compose memakai tiga

@@ -10,9 +10,24 @@ case "$database" in
 esac
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+
+# Nilai yang diekspor pemanggil (run.sh atau shell) menang atas backend/.env,
+# supaya runner bisa diarahkan ke instance PostgreSQL lain tanpa mengubah .env.
+provided_connection=${DB_CONNECTION-}
+provided_host=${DB_HOST-}
+provided_port=${DB_PORT-}
+provided_username=${DB_USERNAME-}
+provided_password=${DB_PASSWORD-}
+
 set -a
 [ -f "$repo_root/backend/.env" ] && . "$repo_root/backend/.env"
 set +a
+
+[ -z "$provided_connection" ] || DB_CONNECTION=$provided_connection
+[ -z "$provided_host" ] || DB_HOST=$provided_host
+[ -z "$provided_port" ] || DB_PORT=$provided_port
+[ -z "$provided_username" ] || DB_USERNAME=$provided_username
+[ -z "$provided_password" ] || DB_PASSWORD=$provided_password
 
 export DB_CONNECTION=pgsql
 export DB_HOST="${DB_HOST:-127.0.0.1}"

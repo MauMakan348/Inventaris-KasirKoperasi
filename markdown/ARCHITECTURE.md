@@ -89,7 +89,8 @@ KasirKoperasi/
 │   ├── src/context/                 # AuthContext
 │   ├── src/components/              # Layout, cart, picker, alert, route, form
 │   ├── src/hooks/                   # useCart, useSubmitGuard, useIdempotencyKey
-│   ├── src/pages/                   # Login, register, POS, catalog, orders, admin
+│   ├── src/pages/                   # Login picker, login per role, register, POS,
+│   │   │                            # catalog, orders, admin
 │   ├── src/utils/                   # checkout, format, labels, roles, idempotency
 │   ├── src/App.jsx
 │   ├── src/main.jsx
@@ -116,6 +117,7 @@ KasirKoperasi/
 │   ├── REQUIREMENTS.md
 │   ├── PRD.md
 │   ├── ARCHITECTURE.md
+│   ├── DESIGN.md
 │   ├── RULES.md
 │   ├── TASKS.md
 │   ├── CODE_REVIEW.md
@@ -198,6 +200,27 @@ Mengapa aman:
 - Kepemilikan data (MEMBER hanya melihat order sendiri) diperiksa di service/repository, bukan hanya di UI.
 - Password di-hash (bcrypt). Rate limit pada `/auth/login`.
 - Klien menyimpan token di memori/`sessionStorage`, bukan di source code.
+
+### 7.1 Rute klien dan akses
+
+| Rute | Akses | Catatan |
+|---|---|---|
+| `/login` | tamu | Pemilih role (Anggota, Kasir, Admin), meneruskan `next` |
+| `/login/member` | tamu | Form login Anggota, satu-satunya halaman dengan tautan registrasi |
+| `/login/cashier` | tamu | Form login Kasir |
+| `/login/admin` | tamu | Form login Admin |
+| `/register` | tamu | Registrasi anggota |
+| `/` | semua | Pengalihan ke beranda sesuai role |
+| `/pos` | CASHIER | POS |
+| `/catalog` | MEMBER | Katalog |
+| `/orders`, `/orders/:id` | terautentikasi | Riwayat dan struk, difilter per kepemilikan |
+| `/admin/items`, `/admin/stock`, `/admin/reports` | ADMIN | Kelola barang, stok, laporan |
+| `*` | semua | Halaman tidak ditemukan |
+
+`GuestRoute` mengalihkan pengguna yang sudah punya sesi ke beranda per role.
+Pemisahan halaman login per role hanya untuk UX: bila role akun tidak cocok,
+klien mencabut token dan tidak menyimpan sesi, sementara otorisasi tetap
+diperiksa server pada setiap endpoint.
 
 ## 8. Penanganan Error
 

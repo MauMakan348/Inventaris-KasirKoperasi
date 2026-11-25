@@ -74,24 +74,74 @@ async function addItem(page, name) {
   await expect(page.getByText(name, { exact: true }).last()).toBeVisible()
 }
 
-test('brand, theme, error and success semantics', async ({ page }) => {
+test('brand, theme, role picker and generic login error', async ({ page }) => {
   await page.goto('/login')
   await expect(page).toHaveTitle(/Kudakan Koperasi/)
   await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/01-login.png', fullPage: true })
+
+  await page.goto('/login/member')
+  await expect(page.getByRole('heading', { name: 'Masuk sebagai Anggota' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Daftar sebagai anggota' })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/01b-login-member.png', fullPage: true })
+
+  await page.goto('/login/cashier')
+  await expect(page.getByRole('heading', { name: 'Masuk sebagai Kasir' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Daftar sebagai anggota' })).toHaveCount(0)
+  await page.screenshot({ path: '../evidence/screenshots/01c-login-cashier.png', fullPage: true })
+
+  await page.goto('/login/admin')
+  await expect(page.getByRole('heading', { name: 'Masuk sebagai Admin' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Daftar sebagai anggota' })).toHaveCount(0)
+  await page.screenshot({ path: '../evidence/screenshots/01d-login-admin.png', fullPage: true })
+
   const primary = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())
   expect(primary).toBe('#b91c1c')
+
+  await page.goto('/login/member')
   await page.getByLabel('Email').fill('nobody@example.test')
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page.getByRole('alert')).toContainText('Gagal:')
+  await expect(page.getByRole('alert')).toContainText('Email atau password salah.')
   const alertBackground = await page.getByRole('alert').evaluate((node) => getComputedStyle(node).backgroundColor)
   const buttonBackground = await page.getByRole('button', { name: 'Masuk' }).evaluate((node) => getComputedStyle(node).backgroundColor)
   expect(alertBackground).not.toBe(buttonBackground)
 })
 
+test('role picker forwards next to each role login page', async ({ page }) => {
+  await page.goto('/login?next=%2Forders')
+  await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Anggota/ })).toHaveAttribute('href', '/login/member?next=%2Forders')
+  await expect(page.getByRole('link', { name: /Kasir/ })).toHaveAttribute('href', '/login/cashier?next=%2Forders')
+  await expect(page.getByRole('link', { name: /Admin/ })).toHaveAttribute('href', '/login/admin?next=%2Forders')
+  await page.getByRole('link', { name: /Kasir/ }).click()
+  await expect(page).toHaveURL(/\/login\/cashier\?next=%2Forders$/)
+  await expect(page.getByRole('heading', { name: 'Masuk sebagai Kasir' })).toBeVisible()
+})
+
+test('expired session redirects to role picker with next', async ({ context, page }) => {
+  await installSession(context, 'invalid-token')
+  await page.goto('/orders')
+  await expect(page).toHaveURL(/\/login\?next=%2Forders$/)
+  await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible()
+})
+
+test('login on the wrong role page leaves no session', async ({ page }) => {
+  await page.goto('/login/member')
+  await page.getByLabel('Email').fill(users.admin)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Masuk' }).click()
+  await expect(page.getByRole('alert')).toContainText(
+    'Akun ini bukan akun Anggota. Gunakan halaman login yang sesuai.',
+  )
+  await expect(page).toHaveURL(/\/login\/member$/)
+  expect(await page.evaluate(() => sessionStorage.getItem('koperasi_token'))).toBeNull()
+})
+
 test('cashier login, session reload, logout and access guard', async ({ context, page }) => {
-  await page.goto('/login')
+  await page.goto('/login/cashier')
+  await expect(page.getByRole('heading', { name: 'Masuk sebagai Kasir' })).toBeVisible()
   await page.getByLabel('Email').fill(users.cashier)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Masuk' }).click()

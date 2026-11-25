@@ -3,7 +3,22 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { parseApiError } from '../api/errors'
 import FormField from '../components/FormField'
 import { useAuth } from '../context/useAuth'
-import { homePathForRole } from '../utils/roles'
+import { homePathForRole, LOGIN_ROLE_LABELS } from '../utils/roles'
+
+const ROLE_COPY = {
+  MEMBER: {
+    title: 'Masuk sebagai Anggota',
+    subtitle: 'Gunakan akun anggota koperasi Anda untuk melanjutkan.',
+  },
+  CASHIER: {
+    title: 'Masuk sebagai Kasir',
+    subtitle: 'Gunakan akun kasir koperasi Anda untuk melanjutkan.',
+  },
+  ADMIN: {
+    title: 'Masuk sebagai Admin',
+    subtitle: 'Gunakan akun admin koperasi Anda untuk melanjutkan.',
+  },
+}
 
 function safeRedirect(candidate) {
   return typeof candidate === 'string' && candidate.startsWith('/') && !candidate.startsWith('//')
@@ -11,8 +26,8 @@ function safeRedirect(candidate) {
     : null
 }
 
-export default function LoginPage() {
-  const { login } = useAuth()
+export default function LoginPage({ role }) {
+  const { login, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -21,6 +36,8 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const copy = ROLE_COPY[role]
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -35,6 +52,16 @@ export default function LoginPage() {
 
     try {
       const user = await login(form.email.trim(), form.password)
+
+      if (user.role !== role) {
+        // Pemisahan halaman login hanya untuk UX; otorisasi tetap dijaga server.
+        // Token yang baru dibuat langsung dicabut dan sesi lokal tidak disimpan.
+        await logout()
+        setMessage(
+          `Akun ini bukan akun ${LOGIN_ROLE_LABELS[role]}. Gunakan halaman login yang sesuai.`,
+        )
+        return
+      }
 
       const fromLocation = location.state?.from
       const fromState = fromLocation ? `${fromLocation.pathname}${fromLocation.search || ''}` : null
@@ -54,8 +81,8 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-card">
         <p className="auth-eyebrow">Kudakan Koperasi</p>
-        <h1>Masukkan</h1>
-        <p className="auth-subtitle">Gunakan akun koperasi Anda untuk melanjutkan.</p>
+        <h1>{copy.title}</h1>
+        <p className="auth-subtitle">{copy.subtitle}</p>
 
         {message && (
           <p className="alert-error" role="alert">
@@ -90,8 +117,14 @@ export default function LoginPage() {
           </button>
         </form>
 
+        {role === 'MEMBER' && (
+          <p className="auth-footer">
+            Belum punya akun? <Link to="/register">Daftar sebagai anggota</Link>
+          </p>
+        )}
+
         <p className="auth-footer">
-          Belum punya akun? <Link to="/register">Daftar sebagai anggota</Link>
+          <Link to="/login">Pilih jenis akun lain</Link>
         </p>
       </div>
     </div>

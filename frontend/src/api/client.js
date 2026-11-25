@@ -37,15 +37,15 @@ client.interceptors.response.use(
     const status = error.response?.status
     const url = error.config?.url || ''
     const isLoginRequest = url.includes('/auth/login')
+    const onLoginPage =
+      window.location.pathname === '/login' || window.location.pathname.startsWith('/login/')
 
     // A failed login must keep its message on the form, so it never redirects.
-    if (status === 401 && !isLoginRequest) {
+    if (status === 401 && !isLoginRequest && !onLoginPage) {
       clearToken()
 
-      if (window.location.pathname !== '/login') {
-        const next = window.location.pathname + window.location.search
-        window.location.replace(`/login?next=${encodeURIComponent(next)}`)
-      }
+      const next = window.location.pathname + window.location.search
+      window.location.replace(`/login?next=${encodeURIComponent(next)}`)
     }
 
     return Promise.reject(error)

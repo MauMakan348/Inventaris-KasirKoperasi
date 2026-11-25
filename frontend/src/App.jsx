@@ -9,6 +9,7 @@ import AdminReportPage from './pages/AdminReportPage'
 import AdminStockPage from './pages/AdminStockPage'
 import CatalogPage from './pages/CatalogPage'
 import LoginPage from './pages/LoginPage'
+import LoginRolePickerPage from './pages/LoginRolePickerPage'
 import NotFoundPage from './pages/NotFoundPage'
 import OrdersPage from './pages/OrdersPage'
 import PosPage from './pages/PosPage'
@@ -47,7 +48,31 @@ function App() {
         path="/login"
         element={
           <GuestRoute>
-            <LoginPage />
+            <LoginRolePickerPage />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/login/member"
+        element={
+          <GuestRoute>
+            <LoginPage role="MEMBER" />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/login/cashier"
+        element={
+          <GuestRoute>
+            <LoginPage role="CASHIER" />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/login/admin"
+        element={
+          <GuestRoute>
+            <LoginPage role="ADMIN" />
           </GuestRoute>
         }
       />

@@ -173,6 +173,18 @@
 - [x] Isi bukti tangkapan layar otomatis pada `evidence/screenshots/`.
 - [x] Pastikan database dev dan test tidak dipakai oleh runner E2E.
 
+## Fase 12. Pemisahan Halaman Login per Role
+
+- [x] Ubah `/login` menjadi halaman pemilih role (tiga pilihan: Anggota, Kasir, Admin).
+- [x] Buat rute `/login/member`, `/login/cashier`, dan `/login/admin` dengan satu komponen login yang menerima prop role (judul dan teks menyesuaikan role).
+- [x] Tautan registrasi hanya tampil di halaman login Anggota.
+- [x] Tolak login bila role akun tidak sesuai halaman: cabut token, jangan simpan sesi, tampilkan pesan jelas.
+- [x] Pertahankan parameter `next`, redirect 401, `GuestRoute`, dan beranda per role pada rute baru.
+- [x] Perbarui uji E2E untuk login, lalu tambah uji pemilih role dan uji login dengan role salah. Hasil stabil pada dua run berturut-turut.
+- [x] Perbarui tangkapan layar halaman login di `evidence/screenshots/`.
+- [x] Perbarui `README.md`, `DESIGN.md` (tabel halaman dan log perubahan), dan `ARCHITECTURE.md` (pohon file dan rute).
+- [x] Verifikasi: lint, build, E2E, dan pemeriksaan manual ketiga halaman login.
+
 ## Definition of Done
 
 Pekerjaan dianggap selesai apabila:
