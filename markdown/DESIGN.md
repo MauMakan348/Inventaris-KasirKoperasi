@@ -53,7 +53,6 @@ merek. Jangan memakai `--primary` untuk pesan sukses atau gagal.
 | Tombol utama | `.btn.btn-primary` | Latar `--primary`, teks `--primary-contrast`, hover `--primary-dark` |
 | Tombol sekunder | `.btn.btn-ghost` | Latar transparan, garis `--border`; di header merah menjadi latar putih dengan teks `--primary` |
 | Kartu auth | `.auth-card` | `--surface`, garis `--border`, radius, shadow, lebar maksimum 26rem |
-| Kartu role | `.role-card` | Kartu tautan pemilih login; hover/focus memakai `--primary-soft` dan garis `--primary` |
 | Badge role | `.role-badge` | Huruf kapital; di header memakai latar putih transparan dan teks putih |
 | Pesan gagal | `.alert-error` | Teks `--danger`, latar `--danger-soft`, garis kiri `--danger` |
 | Pesan sukses | `.alert-success` | Teks `--success`, latar `--success-soft`, garis `--success-border` |
@@ -61,16 +60,13 @@ merek. Jangan memakai `--primary` untuk pesan sukses atau gagal.
 | Placeholder gambar | `.catalog-placeholder` | SVG inline 1:1 dengan `--primary-soft` dan `--primary`, `aria-label` "Gambar barang belum tersedia" |
 | Badge stok | `.stock-badge` | Pil `--primary-soft` dengan teks `--primary-dark`; stok habis memakai `--danger-soft` dan `--danger` |
 | Thumbnail admin | `.item-thumbnail` | Kotak 3rem × 3rem, `object-fit: cover`, garis `--border` |
-| Fokus keyboard | `:focus-visible` | Outline 2px `--primary` pada kartu role; kontrol lain memakai bawaan peramban |
+| Fokus keyboard | `:focus-visible` | Outline 2px `--primary` pada input dan pencarian; kontrol lain memakai bawaan peramban |
 
 ## 5. Halaman dan rute
 
 | Rute | Halaman | Akses | Komponen |
 |---|---|---|---|
-| `/login` | Pemilih role (Anggota, Kasir, Admin) | Tamu | `LoginRolePickerPage` |
-| `/login/member` | Form login Anggota | Tamu | `LoginPage role="MEMBER"` |
-| `/login/cashier` | Form login Kasir | Tamu | `LoginPage role="CASHIER"` |
-| `/login/admin` | Form login Admin | Tamu | `LoginPage role="ADMIN"` |
+| `/login` | Form login semua role | Tamu | `LoginPage` |
 | `/register` | Registrasi anggota | Tamu | `RegisterPage` |
 | `/` | Pengalihan ke beranda sesuai role | Semua | `HomeRedirect` |
 | `/pos` | POS kasir | CASHIER | `PosPage` |
@@ -84,20 +80,20 @@ merek. Jangan memakai `--primary` untuk pesan sukses atau gagal.
 
 Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 
-## 6. Aturan halaman login per role
+## 6. Aturan halaman login
 
-1. `/login` hanya menampilkan tiga kartu role; tidak ada form dan tidak ada
-   tautan registrasi.
-2. Setiap halaman role memakai satu komponen `LoginPage` dengan prop `role`.
-   Judul dan subjudul mengikuti role; tombol tetap `Masuk`.
-3. Tautan `Daftar sebagai anggota` hanya muncul di `/login/member`.
-4. Parameter `next` diteruskan pemilih role ke halaman role, dan redirect 401
-   tetap menuju `/login?next=...`.
-5. Login yang berhasil tetapi role akun tidak cocok: token dicabut lewat
-   `logout()`, `sessionStorage` dibersihkan, pengguna tetap di halaman role, dan
-   pesan `Akun ini bukan akun <Role>. Gunakan halaman login yang sesuai.`
-6. Pemisahan ini murni UX. Otorisasi tetap diperiksa server pada setiap
-   endpoint; UI tidak pernah menjadi penentu hak akses.
+1. `/login` menampilkan satu form untuk semua role: email, password, dan tombol
+   `Masuk`.
+2. Setelah login berhasil, pengguna diarahkan ke beranda sesuai role akun.
+   Parameter `next` tetap diutamakan bila valid.
+3. Tautan `Daftar sebagai anggota` selalu tampil.
+4. Rute lama `/login/member`, `/login/cashier`, dan `/login/admin` dialihkan ke
+   `/login` tanpa menghilangkan query `next`.
+5. Tidak ada pemilih role dan tidak ada pengecekan role terhadap halaman login.
+6. Sesi hanya memakai `sessionStorage` kunci `koperasi_token`. Satu tab satu
+   akun; tab lain dapat memakai akun berbeda. Tidak ada penyimpanan lintas tab.
+7. Otorisasi tetap diperiksa server pada setiap endpoint; UI tidak pernah menjadi
+   penentu hak akses.
 
 ## 7. Kartu katalog anggota
 
@@ -139,3 +135,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Setelah 11D | Halaman login memakai GIF latar penuh dengan lapisan `--bg` 50%; judul halaman login menjadi "Masukkan" (kemudian diganti pada Fase 12). |
 | Fase 12 | `/login` menjadi pemilih role; tiga rute login per role; kartu role baru memakai token yang ada tanpa warna baru. |
 | Fase 13 | Katalog anggota memakai grid kartu 1:1 (gambar `object-fit: fill`, nama 2 baris, harga `--primary`, badge stok, tombol tambah, placeholder SVG). Admin mendapat thumbnail dan editor gambar pada form barang. |
+| Fase 14 | Pemilih role dan tiga halaman login dihapus; `/login` kembali menjadi satu form. Komponen kartu role dihapus. Sesi tetap satu kunci `sessionStorage` per tab. |

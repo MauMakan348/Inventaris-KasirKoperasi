@@ -92,8 +92,7 @@ KasirKoperasi/
 │   ├── src/context/                 # AuthContext
 │   ├── src/components/              # Layout, cart, catalog card, alert, route, form
 │   ├── src/hooks/                   # useCart, useSubmitGuard, useIdempotencyKey
-│   ├── src/pages/                   # Login picker, login per role, register, POS,
-│   │   │                            # catalog, orders, admin
+│   ├── src/pages/                   # Login, register, POS, katalog, orders, admin
 │   ├── src/utils/                   # checkout, format, images, labels, roles, idempotency
 │   ├── src/App.jsx
 │   ├── src/main.jsx
@@ -221,10 +220,8 @@ Mengapa aman:
 
 | Rute | Akses | Catatan |
 |---|---|---|
-| `/login` | tamu | Pemilih role (Anggota, Kasir, Admin), meneruskan `next` |
-| `/login/member` | tamu | Form login Anggota, satu-satunya halaman dengan tautan registrasi |
-| `/login/cashier` | tamu | Form login Kasir |
-| `/login/admin` | tamu | Form login Admin |
+| `/login` | tamu | Satu form untuk semua role; tautan registrasi anggota selalu tampil |
+| `/login/*` | tamu | Rute login lama dialihkan ke `/login` dengan query `next` |
 | `/register` | tamu | Registrasi anggota |
 | `/` | semua | Pengalihan ke beranda sesuai role |
 | `/pos` | CASHIER | POS |
@@ -234,8 +231,9 @@ Mengapa aman:
 | `*` | semua | Halaman tidak ditemukan |
 
 `GuestRoute` mengalihkan pengguna yang sudah punya sesi ke beranda per role.
-Pemisahan halaman login per role hanya untuk UX: bila role akun tidak cocok,
-klien mencabut token dan tidak menyimpan sesi, sementara otorisasi tetap
+Satu form login melayani semua role dan mengarahkan pengguna ke beranda sesuai
+role akun. Sesi hanya memakai `sessionStorage` kunci `koperasi_token`; satu tab
+memegang satu akun dan tab lain dapat memakai akun berbeda. Otorisasi tetap
 diperiksa server pada setiap endpoint.
 
 ## 8. Penanganan Error

@@ -198,7 +198,16 @@
 - [x] Uji E2E: unggah gambar, kartu 1:1 terukur, placeholder, kartu habis, tambah ke keranjang dari kartu; stabil pada dua run; E2E membersihkan berkas unggahannya.
 - [x] Perbarui tangkapan layar katalog dan tambah tangkapan unggah gambar di `evidence/screenshots/`.
 - [x] Perbarui dokumen: REQUIREMENTS, PRD (hapus "upload gambar" dari luar ruang lingkup), ARCHITECTURE, RULES (aturan unggah file), DESIGN (spesifikasi kartu), CODE_REVIEW, README.
-- [ ] Verifikasi manual: unggah gambar lebar, tinggi, dan kecil; cek tampilan ponsel; Docker dengan volume unggahan.
+- [x] Verifikasi manual: unggah gambar lebar, tinggi, dan kecil; cek tampilan ponsel; Docker dengan volume unggahan.
+
+## Fase 14. Kembali ke Satu Halaman Login dan Satu Sesi per Tab
+
+- [x] Diagnosis: laporkan cara sesi disimpan sekarang dan penyebab dua akun tidak bisa aktif bersamaan.
+- [x] `/login` kembali menjadi satu form untuk semua role, diarahkan ke beranda sesuai role setelah masuk; tautan Daftar anggota tetap ada.
+- [x] Hapus pemilih role, rute `/login/*`, dan pengecekan "role tidak sesuai halaman" (rute lama diarahkan ke `/login`, tanpa kode mati).
+- [x] Sesi hanya di `sessionStorage` dengan satu kunci (`koperasi_token`), tanpa penyimpanan lintas tab.
+- [x] Uji E2E: login satu halaman untuk tiap role dan dua konteks atau tab dengan akun berbeda aktif bersamaan; stabil pada dua run berturut-turut.
+- [x] Perbarui tangkapan layar login, `README.md`, `DESIGN.md`, dan `ARCHITECTURE.md`.
 
 ## Definition of Done
 

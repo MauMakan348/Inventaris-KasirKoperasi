@@ -113,23 +113,22 @@ cd frontend
 npm run dev
 ```
 
-## Halaman login per role
+## Halaman login
 
-`/login` menampilkan pemilih role. Setiap role punya halaman login sendiri:
+`/login` memakai satu form untuk semua role. Setelah masuk, pengguna diarahkan
+ke beranda sesuai role akun: anggota ke `/catalog`, kasir ke `/pos`, admin ke
+`/admin/items`. Parameter `next` tetap dipakai bila ada. Tautan
+`Daftar sebagai anggota` selalu tampil.
 
-| Role | Rute |
-|---|---|
-| Anggota | `/login/member` |
-| Kasir | `/login/cashier` |
-| Admin | `/login/admin` |
+Rute lama `/login/member`, `/login/cashier`, dan `/login/admin` dialihkan ke
+`/login` dengan parameter `next` yang sama.
 
-Pemilih role meneruskan parameter `next` ke halaman role. Tautan
-`Daftar sebagai anggota` hanya muncul di `/login/member`.
+Token disimpan hanya di `sessionStorage` dengan kunci `koperasi_token`. Satu tab
+memegang satu akun. Dua tab atau dua konteks browser dapat memakai akun berbeda
+secara bersamaan karena `sessionStorage` terpisah per tab. Tidak ada penyimpanan
+token di `localStorage` atau cookie.
 
-Bila kredensial benar tetapi role akun tidak cocok dengan halaman, token
-langsung dicabut, sesi tidak disimpan, dan halaman menampilkan pesan
-`Akun ini bukan akun <Role>. Gunakan halaman login yang sesuai.` Pemisahan ini
-hanya untuk kenyamanan; otorisasi tetap diperiksa server pada setiap endpoint.
+Otorisasi tetap diperiksa server pada setiap endpoint.
 
 ## Gambar barang
 
