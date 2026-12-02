@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import AppLayout from './components/AppLayout'
 import Loading from './components/Loading'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -9,7 +9,6 @@ import AdminReportPage from './pages/AdminReportPage'
 import AdminStockPage from './pages/AdminStockPage'
 import CatalogPage from './pages/CatalogPage'
 import LoginPage from './pages/LoginPage'
-import LoginRolePickerPage from './pages/LoginRolePickerPage'
 import NotFoundPage from './pages/NotFoundPage'
 import OrdersPage from './pages/OrdersPage'
 import PosPage from './pages/PosPage'
@@ -35,6 +34,12 @@ function HomeRedirect() {
   return <Navigate to={user ? homePathForRole(user.role) : '/login'} replace />
 }
 
+function LegacyLoginRedirect() {
+  const location = useLocation()
+
+  return <Navigate to={`/login${location.search}`} replace state={location.state} />
+}
+
 function App() {
   const { loading } = useAuth()
 
@@ -48,34 +53,11 @@ function App() {
         path="/login"
         element={
           <GuestRoute>
-            <LoginRolePickerPage />
+            <LoginPage />
           </GuestRoute>
         }
       />
-      <Route
-        path="/login/member"
-        element={
-          <GuestRoute>
-            <LoginPage role="MEMBER" />
-          </GuestRoute>
-        }
-      />
-      <Route
-        path="/login/cashier"
-        element={
-          <GuestRoute>
-            <LoginPage role="CASHIER" />
-          </GuestRoute>
-        }
-      />
-      <Route
-        path="/login/admin"
-        element={
-          <GuestRoute>
-            <LoginPage role="ADMIN" />
-          </GuestRoute>
-        }
-      />
+      <Route path="/login/*" element={<LegacyLoginRedirect />} />
       <Route
         path="/register"
         element={
