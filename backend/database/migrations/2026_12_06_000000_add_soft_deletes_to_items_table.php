@@ -31,6 +31,18 @@ return new class extends Migration
      */
     public function down(): void
     {
+        $hasDuplicateSkus = DB::table('items')
+            ->select('sku')
+            ->groupBy('sku')
+            ->havingRaw('COUNT(*) > 1')
+            ->exists();
+
+        if ($hasDuplicateSkus) {
+            throw new RuntimeException(
+                'Rollback tidak dapat dilakukan karena barang aktif dan terarsip memiliki SKU yang sama.',
+            );
+        }
+
         DB::statement('DROP INDEX IF EXISTS items_sku_active_unique');
 
         Schema::table('items', function (Blueprint $table) {

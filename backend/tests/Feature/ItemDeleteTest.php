@@ -38,6 +38,7 @@ class ItemDeleteTest extends TestCase
             ->assertJsonPath('data.message', 'Barang berhasil dihapus.');
 
         $this->assertSoftDeleted('items', ['id' => $item->id]);
+        $this->assertDatabaseHas('items', ['id' => $item->id, 'image_path' => null]);
         Storage::disk('public')->assertMissing('items/lama.png');
         $this->getJson('/api/items')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/items/'.$item->id)->assertNotFound();

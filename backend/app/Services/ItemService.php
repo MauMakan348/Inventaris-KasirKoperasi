@@ -12,8 +12,10 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ItemService
 {
@@ -117,7 +119,15 @@ class ItemService
         }, 3);
 
         if ($imagePath !== null) {
-            Storage::disk('public')->delete($imagePath);
+            try {
+                Storage::disk('public')->delete($imagePath);
+            } catch (Throwable $exception) {
+                Log::warning('Gagal menghapus berkas gambar barang yang diarsipkan.', [
+                    'item_id' => $item->id,
+                    'image_path' => $imagePath,
+                    'exception' => $exception,
+                ]);
+            }
         }
     }
 

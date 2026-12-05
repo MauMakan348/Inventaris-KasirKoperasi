@@ -100,6 +100,8 @@ class ItemRepository
      */
     public function archive(Item $item): void
     {
+        $item->image_path = null;
+        $item->save();
         $item->delete();
     }
 
