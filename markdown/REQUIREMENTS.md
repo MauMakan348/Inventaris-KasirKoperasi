@@ -43,11 +43,12 @@ Semua nilai uang disimpan sebagai **bilangan bulat Rupiah** (tanpa desimal). Sem
 | Kolom | Tipe | Aturan |
 |---|---|---|
 | id | BIGINT, PK | |
-| sku | VARCHAR(30) | Wajib, unik |
+| sku | VARCHAR(30) | Wajib, unik di antara barang aktif. Unique parsial `WHERE deleted_at IS NULL` sehingga SKU barang terarsip boleh dipakai ulang |
 | name | VARCHAR(150) | Wajib |
 | price | BIGINT | CHECK `price > 0` |
 | stock | INTEGER | NOT NULL, **CHECK `stock >= 0`** |
 | image_path | VARCHAR(255) | Nullable. Path relatif pada disk `public`; nama file dibuat acak oleh server |
+| deleted_at | TIMESTAMP | Nullable. Terisi berarti barang terarsip (soft delete); baris dan riwayat tidak dihapus fisik |
 | created_at, updated_at | TIMESTAMP | |
 
 ### 4.3 orders (Transaksi)
@@ -137,8 +138,16 @@ Prefix seluruh endpoint: `/api`. Kolom "Akses" menunjukkan role yang diizinkan.
 | GET | `/items/{id}` | Semua role | Detail satu barang |
 | POST | `/items` | ADMIN | Menambah barang baru |
 | PUT | `/items/{id}` | ADMIN | Mengubah nama, SKU, harga (bukan stok) |
+| DELETE | `/items/{id}` | ADMIN | Mengarsipkan barang. Ditolak 409 `ITEM_HAS_STOCK` bila stok > 0; berkas gambar ikut dihapus |
 | POST | `/items/{id}/image` | ADMIN | Mengunggah atau mengganti gambar barang (multipart, field `image`). Respons item dengan `image_url` |
 | DELETE | `/items/{id}/image` | ADMIN | Menghapus gambar barang. Respons item dengan `image_url` bernilai `null` |
+
+`DELETE /items/{id}` tidak menghapus baris. Barang diberi `deleted_at` di dalam
+transaksi setelah baris dikunci. Stok > 0 menghasilkan 409 `ITEM_HAS_STOCK`
+tanpa perubahan. Barang terarsip tidak muncul di daftar, detail, restock,
+opname, mutasi, katalog, POS, dan checkout (semua 404). Struk, riwayat
+transaksi, dan laporan tetap memakai snapshot `order_items`, sehingga tetap
+menampilkan barang terarsip.
 
 ### 5.3 Stok
 | Method | Endpoint | Akses | Fungsi |
@@ -295,6 +304,7 @@ Key yang sama dengan payload berbeda (422):
 | Role tidak berhak | 403 | `FORBIDDEN` |
 | Barang / transaksi tidak ditemukan | 404 | `NOT_FOUND` |
 | Stok tidak mencukupi | 409 | `INSUFFICIENT_STOCK` |
+| Barang masih memiliki stok saat akan dihapus | 409 | `ITEM_HAS_STOCK` |
 | Uang bayar kurang (CASH) | 422 | `INSUFFICIENT_PAYMENT` |
 | Idempotency key dipakai untuk payload berbeda | 422 | `IDEMPOTENCY_KEY_MISMATCH` |
 | Login melebihi batas percobaan | 429 | `RATE_LIMITED` |

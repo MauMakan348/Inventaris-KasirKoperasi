@@ -209,6 +209,19 @@
 - [x] Uji E2E: login satu halaman untuk tiap role dan dua konteks atau tab dengan akun berbeda aktif bersamaan; stabil pada dua run berturut-turut.
 - [x] Perbarui tangkapan layar login, `README.md`, `DESIGN.md`, dan `ARCHITECTURE.md`.
 
+## Fase 15. Hapus Barang (Arsip)
+
+- [x] Migrasi: kolom `deleted_at` pada `items`; ganti `UNIQUE(sku)` menjadi unique parsial (`WHERE deleted_at IS NULL`); `migrate:rollback` dan `migrate:fresh --seed` tetap bersih.
+- [x] Model `Item` memakai soft delete; validasi SKU unik mengabaikan barang terarsip.
+- [x] Endpoint `DELETE /api/items/{id}` (ADMIN): dalam transaksi, kunci baris, tolak bila stok > 0 (409 `ITEM_HAS_STOCK`), selain itu arsipkan dan hapus berkas gambar.
+- [x] Barang terarsip tidak muncul di daftar, detail, restock, opname, mutasi, dan checkout (404), tetapi struk, riwayat, dan laporan tetap menampilkannya.
+- [x] Tes backend: hapus stok 0 sukses, stok > 0 ditolak, barang dengan riwayat transaksi tetap terbaca di struk dan laporan, 401/403/404, hapus dua kali 404, checkout dengan barang terhapus 404 tanpa perubahan, SKU bisa dipakai ulang, ledger konsisten; seluruh tes lama lulus tanpa diubah.
+- [x] Skrip konkurensi: skenario HP-11 (pembelian paralel melawan percobaan hapus), stabil dua run berturut-turut.
+- [x] Admin: tombol Hapus, dialog konfirmasi, pesan jelas bila stok > 0 dengan arahan ke menu Stok, daftar diperbarui setelah berhasil.
+- [x] Uji E2E: hapus barang berstok 0, tolak barang berstok > 0, barang hilang dari katalog dan POS, struk lama tetap terbuka; stabil dua run.
+- [x] Perbarui tangkapan layar, REQUIREMENTS, PRD (hapus dari luar ruang lingkup, tambah aturan baru), ARCHITECTURE, RULES, DESIGN, CODE_REVIEW, README.
+- [x] Verifikasi manual: hapus barang kosong, coba hapus barang berstok, lihat struk lama dan laporan.
+
 ## Definition of Done
 
 Pekerjaan dianggap selesai apabila:

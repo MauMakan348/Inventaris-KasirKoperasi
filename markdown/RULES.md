@@ -30,6 +30,15 @@ Aturan wajib untuk seluruh kode yang dihasilkan, baik oleh manusia maupun AI (op
 13. Simpan catatan idempotency hanya untuk checkout sukses; kegagalan harus
     rollback bersama order dan perubahan stok.
 14. Jangan menangkap `UniqueConstraintViolation` untuk alur idempotency.
+15. Penghapusan barang adalah arsip (soft delete), bukan `DELETE` fisik. Lakukan
+    di dalam `DB::transaction()`, kunci baris dengan `FOR UPDATE`, dan tolak bila
+    stok > 0 (409 `ITEM_HAS_STOCK`).
+16. Jangan menghapus baris `items` yang punya riwayat transaksi. FK
+    `order_items.item_id` memakai `ON DELETE RESTRICT`; struk dan laporan
+    bergantung pada snapshot dan baris barang yang tetap ada.
+17. SKU unik hanya untuk barang aktif. Gunakan unique parsial
+    `WHERE deleted_at IS NULL`; validasi Form Request juga mengabaikan barang
+    terarsip.
 
 ## 3. Aturan Arsitektur
 
@@ -83,14 +92,18 @@ Aturan wajib untuk seluruh kode yang dihasilkan, baik oleh manusia maupun AI (op
 10. Simpan hanya di disk `public` dengan path relatif pada database. Berkas
     unggahan tidak masuk git. Hapus berkas lama saat gambar diganti atau
     dihapus.
+11. `DELETE /items/{id}` hanya untuk `ADMIN`. Penghapusan mengarsipkan barang
+    dan menghapus berkas gambarnya; jangan pernah mengekspos operasi hapus
+    fisik ke role lain atau ke klien.
 
 ## 7. Aturan Pengujian
 
 1. Setiap endpoint memiliki tes jalur sukses dan jalur gagal.
-2. Wajib ada tes untuk setiap skenario HP-01 sampai HP-07 di `PRD.md`.
+2. Wajib ada tes untuk setiap skenario HP-01 sampai HP-11 di `PRD.md`.
 3. Tes rollback wajib membuktikan: setelah checkout gagal, **stok semua barang, jumlah baris `orders`, `order_items`, dan `stock_movements` tidak berubah**.
 4. Tes fitur memakai database PostgreSQL khusus testing (bukan SQLite) agar perilaku `FOR UPDATE` dan `CHECK` sama dengan production.
-5. Skrip `scripts/concurrency-test.mjs` membuktikan HP-02, HP-03, dan HP-04 terhadap server yang berjalan dengan banyak worker.
+5. Skrip `scripts/concurrency-test.mjs` membuktikan HP-02, HP-03, HP-04, dan
+   HP-11 terhadap server yang berjalan dengan banyak worker.
 6. Tes harus dapat diulang dengan satu perintah yang tertulis di `README.md`.
 7. Uji UI hanya boleh memakai database yang namanya berakhiran `_e2e`. Password
    uji harus acak per run dan data bisnis tidak boleh ditulis ke database dev

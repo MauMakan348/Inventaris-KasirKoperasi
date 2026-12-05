@@ -97,8 +97,10 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 
 ## 7. Kartu katalog anggota
 
-1. Grid memakai `repeat(auto-fill, minmax(9.5rem, 1fr))`; satu kartu satu
-   barang. Pencarian nama/SKU tetap di atas grid.
+1. Grid memakai `repeat(4, minmax(0, 1fr))`; tepat empat kartu per baris pada
+   layar lebar, satu kartu satu barang. Pencarian nama/SKU tetap di atas grid.
+   Kolom keranjang memakai `1.6875fr : 1fr`, sehingga lebarnya 80% dari lebar
+   keranjang POS.
 2. Media selalu kotak: `aspect-ratio: 1 / 1`, gambar `object-fit: fill` agar
    memenuhi kotak penuh (gambar non-persegi boleh tampak gepeng). Atribut
    `alt` berisi nama barang dan `loading="lazy"`.
@@ -114,7 +116,19 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 7. Perubahan ini hanya untuk katalog anggota; `ItemPicker` milik POS tidak
    diubah.
 
-## 8. Responsif dan cetak
+## 8. Hapus barang di panel admin
+
+1. Setiap baris daftar barang punya tombol `Hapus` di samping `Ubah`, memakai
+   `.btn.btn-ghost.btn-small` di dalam `.button-row`.
+2. Klik `Hapus` membuka dialog konfirmasi `window.confirm` yang menyebut nama
+   barang dan akibatnya: barang hilang dari daftar dan katalog.
+3. Bila server menolak dengan `ITEM_HAS_STOCK`, tampilkan `.alert-error` berisi
+   pesan server dan tautan `Buka menu Stok` menuju `/admin/stock`.
+4. Setelah berhasil, tampilkan `.alert-success` "Barang berhasil dihapus.",
+   tutup form bila barang yang sedang diubah ikut terhapus, lalu muat ulang
+   daftar tanpa reload halaman.
+
+## 9. Responsif dan cetak
 
 - `max-width: 640px`: padding kartu auth, header, navigasi, dan konten menyusut.
 - `max-width: 900px`: grid POS, katalog, laporan, dan tabel berubah menjadi satu
@@ -124,7 +138,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 - Latar halaman login memakai GIF `frontend/public/login-bg.gif` dengan lapisan
   `--bg` 50% agar form tetap terbaca.
 
-## 9. Log perubahan desain
+## 10. Log perubahan desain
 
 | Fase | Perubahan |
 |---|---|
@@ -135,4 +149,5 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Setelah 11D | Halaman login memakai GIF latar penuh dengan lapisan `--bg` 50%; judul halaman login menjadi "Masukkan" (kemudian diganti pada Fase 12). |
 | Fase 12 | `/login` menjadi pemilih role; tiga rute login per role; kartu role baru memakai token yang ada tanpa warna baru. |
 | Fase 13 | Katalog anggota memakai grid kartu 1:1 (gambar `object-fit: fill`, nama 2 baris, harga `--primary`, badge stok, tombol tambah, placeholder SVG). Admin mendapat thumbnail dan editor gambar pada form barang. |
-| Fase 14 | Pemilih role dan tiga halaman login dihapus; `/login` kembali menjadi satu form. Komponen kartu role dihapus. Sesi tetap satu kunci `sessionStorage` per tab. |
+| Fase 14 | Pemilih role dan tiga halaman login dihapus; `/login` kembali menjadi satu form. Komponen kartu role dihapus. Sesi tetap satu kunci `sessionStorage` per tab. Katalog anggota memakai empat kartu per baris dan kolom keranjang 20% lebih sempit dari POS. |
+| Fase 15 | Daftar barang admin mendapat tombol `Hapus` dan dialog konfirmasi. Penolakan stok > 0 tampil sebagai `.alert-error` dengan tautan ke menu Stok. |

@@ -155,6 +155,15 @@ Katalog anggota menampilkan barang sebagai kartu dengan gambar 1:1. Barang tanpa
 gambar memakai placeholder. Kartu stok 0 menampilkan `Habis` dan tombol tambah
 nonaktif.
 
+## Hapus barang
+
+Admin dapat menghapus barang dari `Kelola Barang`. Barang hanya boleh dihapus
+bila stoknya 0; bila masih ada stok, server menolak dengan 409 `ITEM_HAS_STOCK`
+dan UI menautkan ke menu Stok. Penghapusan mengarsipkan barang (soft delete),
+bukan menghapus baris database. Barang terarsip hilang dari daftar, katalog,
+POS, dan checkout, tetapi struk, riwayat, dan laporan lama tetap menampilkannya.
+SKU barang terarsip boleh dipakai ulang.
+
 ## Menjalankan dengan Docker
 
 Prasyarat: Docker Engine dan Docker Compose v2. Docker Compose memakai tiga

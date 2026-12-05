@@ -44,6 +44,7 @@
 1. Jika stok tersisa N dan M request (M > N, total kuantitas melebihi N) masuk bersamaan, **hanya request yang muat dalam N yang berhasil**. Sisanya menerima 409. Stok akhir tidak pernah negatif.
 2. Jika request POS dan ONLINE memperebutkan stok terakhir yang sama, tepat satu yang berhasil.
 3. Dua checkout bersamaan dengan barang yang saling tumpang tindih tidak boleh menyebabkan deadlock yang membuat server macet atau data rusak.
+4. Checkout dan penghapusan barang yang berlomba harus konsisten: barang hanya terarsip bila stoknya benar-benar 0, dan checkout yang berhasil tetap dapat dibaca struknya.
 
 ### 3.3 Restock & Opname
 1. Restock valid mengembalikan 200 dan menambah stok. Mutasi `RESTOCK` tercatat dengan `stock_before` dan `stock_after`.
@@ -55,6 +56,10 @@
 1. `GET /items` menampilkan stok terkini dari database.
 2. `POST /items` dan `PUT /items/{id}` hanya untuk `ADMIN`. SKU duplikat mengembalikan 422. Harga <= 0 atau stok negatif mengembalikan 422.
 3. `PUT /items/{id}` tidak dapat mengubah stok.
+4. `DELETE /items/{id}` hanya untuk `ADMIN`. Barang dengan stok > 0 ditolak 409 `ITEM_HAS_STOCK`; pesan mengarahkan pengguna ke menu Stok.
+5. Barang dengan stok 0 diarsipkan (soft delete), bukan dihapus fisik. Barang terarsip hilang dari daftar, detail, stok, katalog, POS, dan checkout.
+6. Struk, riwayat transaksi, dan laporan tetap menampilkan barang terarsip karena memakai snapshot transaksi.
+7. SKU barang terarsip boleh dipakai ulang oleh barang aktif baru. Barang terarsip tidak dapat dihapus dua kali; percobaan kedua 404.
 
 ### 3.5 Transaksi & Laporan
 1. `GET /orders` untuk MEMBER hanya memuat transaksi miliknya. `GET /orders/{id}` milik orang lain mengembalikan 404.
@@ -80,7 +85,8 @@
 | HP-08 | Stok barang A = 1000 dan B = 1. 10 checkout paralel masing-masing berisi A dan B. | Tepat 1 berhasil dan 9 gagal 409. Stok A = 999 (pengurangan yang gagal ter-rollback), B = 0, mutasi penjualan tepat 2. |
 | HP-09 | Sepuluh request identik paralel memakai key yang sama, masing-masing membeli 2 unit dari stok 10. | Semua 201 dengan order ID sama, tepat 1 tanpa header replay dan 9 replay, stok akhir 8, satu order dan satu mutasi penjualan. |
 | HP-10 | Checkout dengan key K diulang identik, lalu diulang dengan kuantitas berbeda. | Retry identik replay 201; payload berbeda 422 `IDEMPOTENCY_KEY_MISMATCH`; stok hanya berkurang sekali. |
+| HP-11 | Stok barang X = 1. Checkout dan percobaan hapus barang X berjalan bersamaan. | Checkout 201. Hapus 409 `ITEM_HAS_STOCK` bila checkout lebih dulu, atau 200 dan checkout 201 dengan struk tetap terbaca bila hapus lebih dulu. Tidak ada stok negatif dan tidak ada data hilang. |
 
 ## 5. Di Luar Ruang Lingkup (Belum Ditentukan)
 
-Jangan dibangun tanpa keputusan lanjutan: payment gateway, pembatalan atau retur transaksi, reservasi stok dengan batas waktu bayar, hapus atau nonaktifkan barang, diskon dan harga khusus anggota, pagination dan pencarian lanjutan, notifikasi, deployment production.
+Jangan dibangun tanpa keputusan lanjutan: payment gateway, pembatalan atau retur transaksi, reservasi stok dengan batas waktu bayar, pemulihan barang terarsip, penghapusan fisik permanen, diskon dan harga khusus anggota, pagination dan pencarian lanjutan, notifikasi, deployment production.

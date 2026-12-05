@@ -88,17 +88,19 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 - [x] Klien tidak menjadi sumber kebenaran harga atau stok. (`OrderService`; `PosPage` reload setelah 409)
 - [x] Katalog anggota memakai kartu 1:1 dengan placeholder, badge stok, dan tombol tambah; POS tetap memakai `ItemPicker` tanpa perubahan. (`CatalogGrid.jsx`; `CatalogPage.jsx`; E2E kartu 1:1)
 - [x] Admin menampilkan thumbnail, pratinjau, unggah/ganti/hapus gambar, dan menangani kegagalan unggah dua langkah saat tambah barang. (`AdminItemsPage.jsx`; E2E unggah gambar)
+- [x] Admin dapat menghapus barang berstok 0 lewat dialog konfirmasi; stok > 0 ditolak dengan tautan ke menu Stok; daftar dimuat ulang setelah berhasil. (`AdminItemsPage.jsx`; `ItemDeleteTest`; E2E hapus barang)
 
 ## 9. Test Evidence
 
 - [x] Ada tes jalur sukses dan gagal untuk endpoint utama. (`AuthTest`, `ItemTest`, `StockTest`, `CheckoutTest`, `OrderHistoryTest`, `ReportTest`)
-- [x] Ada tes HP-01 sampai HP-07 sesuai `PRD.md`. (`CheckoutRollbackTest`; `CheckoutTest`; 83 tes lulus)
+- [x] Ada tes HP-01 sampai HP-11 sesuai `PRD.md`. (`CheckoutRollbackTest`; `CheckoutTest`; `ItemDeleteTest`; 114 tes lulus)
 - [x] Tes rollback membuktikan stok dan jumlah baris `orders`, `order_items`, `stock_movements` tidak berubah setelah gagal. (`CheckoutRollbackTest::hp01_one_short_item_rolls_back_the_whole_cart`; `hp07_*`)
 - [x] Tes memakai PostgreSQL, bukan SQLite. (`backend/phpunit.xml:28-34`)
-- [x] `scripts/concurrency-test.mjs` membuktikan HP-02, HP-03, HP-04 dan outputnya terdokumentasi. (`evidence/concurrency-run-clean.txt`; `concurrency-run-repeat.txt`; kontrol negatif)
+- [x] `scripts/concurrency-test.mjs` membuktikan HP-02, HP-03, HP-04, HP-11 dan outputnya terdokumentasi. (`evidence/concurrency-run-clean.txt`; `concurrency-run-repeat.txt`; kontrol negatif; HP-11 dua run berturut-turut)
 - [x] Idempotency diuji pada replay, mismatch, rollback, fingerprint, pengguna berbeda, dan constraint database. (`IdempotencyTest`; bukti Fase 11A)
 - [x] Hasil pengujian dapat diulang dengan satu perintah yang tertulis di README. (`README.md` bagian Tes)
-- [x] Unggah gambar diuji dengan `Storage::fake`: unggah valid (jpg/png/webp), tipe salah, SVG menyamar, ukuran lebih dari 2 MB, 401/403/404, ganti/hapus menghapus berkas, dan `image_url` pada daftar/detail. (`ItemImageTest`; 12 tes, seluruh suite 107 tes lulus)
+- [x] Unggah gambar diuji dengan `Storage::fake`: unggah valid (jpg/png/webp), tipe salah, SVG menyamar, ukuran lebih dari 2 MB, 401/403/404, ganti/hapus menghapus berkas, dan `image_url` pada daftar/detail. (`ItemImageTest`; 12 tes)
+- [x] Hapus barang diuji: arsip stok 0 dan hapus gambar, tolak stok > 0, sembunyi dari daftar/detail/stok/checkout, struk dan laporan tetap terbaca, SKU dipakai ulang, 401/403/404, hapus dua kali 404, ledger tidak berubah. (`ItemDeleteTest`; 7 tes, seluruh suite 114 tes lulus)
 
 ## 10. Review Findings
 
@@ -112,9 +114,10 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 | CR-06 | Docker backend | `artisan serve` dipakai untuk demo, image memuat dependensi development, dan belum memakai HTTPS. | Low | Gunakan Nginx + PHP-FPM dan TLS pada deployment produksi. | Accepted, batasan fase |
 | CR-07 | `e2e/` | Playwright berjalan lokal pada Chromium dan belum terhubung CI. | Low | Tambahkan job CI dan browser matrix bila pipeline tersedia. | Accepted, batasan fase 11D |
 | CR-08 | `ItemService::uploadImage` | Berkas baru sudah ditulis sebelum `image_path` tersimpan; kegagalan database dapat meninggalkan berkas yatim. | Low | Jalankan pembersihan berkas periodik atau simpan lewat job setelah deployment. | Accepted, risiko kecil |
+| CR-09 | `items.deleted_at` | Barang terarsip disimpan permanen tanpa jalur pemulihan atau pembersihan. | Low | Tambahkan kebijakan retensi dan pemulihan setelah keputusan bisnis. | Accepted, di luar ruang lingkup Fase 15 |
 
 Tidak ditemukan temuan Critical atau High. Tidak ada perubahan kode aplikasi
-diperlukan pada Fase 10.
+diperlukan pada Fase 15.
 
 ## 11. Review Summary
 
@@ -122,7 +125,7 @@ diperlukan pada Fase 10.
 - **Jumlah temuan Critical:** 0
 - **Jumlah temuan High:** 0
 - **Jumlah temuan Medium:** 3
-- **Jumlah temuan Low:** 4
+- **Jumlah temuan Low:** 6
 - **Catatan reviewer:** Alur stok, rollback, role, kontrak API, dan konkurensi
   memiliki bukti tes atau output nyata. Enam batasan diterima dan tidak ditutup
   dengan perubahan dokumen yang menyembunyikan masalah.

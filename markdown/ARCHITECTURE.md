@@ -77,7 +77,7 @@ KasirKoperasi/
 │   ├── database/seeders/HorseItemSeeder.php
 │   ├── routes/api.php
 │   ├── tests/Feature/               # Auth, RoleMiddleware, ErrorResponse, Item, ItemImage,
-│   │   ├── CheckoutTest.php         # Stock, Checkout, OrderHistory, Report, HorseItemSeeder
+│   │   ├── CheckoutTest.php         # ItemDelete, Stock, Checkout, OrderHistory, Report
 │   │   ├── IdempotencyTest.php
 │   │   └── CheckoutRollbackTest.php
 │   ├── tests/Fixtures/images/       # Gambar kecil jpg, png, webp untuk tes unggah
@@ -145,12 +145,12 @@ Lihat detail kolom di `REQUIREMENTS.md` bagian 4. Ringkasan constraint penting:
 | Tabel | Constraint kunci |
 |---|---|
 | users | UNIQUE(email), CHECK(role IN ...) |
-| items | UNIQUE(sku), CHECK(price > 0), **CHECK(stock >= 0)**, image_path nullable |
+| items | UNIQUE parsial `sku WHERE deleted_at IS NULL`, CHECK(price > 0), **CHECK(stock >= 0)**, image_path dan deleted_at nullable |
 | orders | UNIQUE(order_code), CHECK(channel, status, payment_method), FK(user_id) |
 | order_items | CHECK(quantity > 0), FK(order_id), FK(item_id) ON DELETE RESTRICT |
 | stock_movements | CHECK(type), CHECK(quantity_change <> 0), CHECK(stock_before >= 0 AND stock_after >= 0) |
 
-Indeks: `orders(user_id, created_at)`, `orders(created_at)`, `order_items(order_id)`, `order_items(item_id)`, `stock_movements(item_id, created_at)`.
+Indeks: `items_sku_active_unique` (unique parsial `WHERE deleted_at IS NULL`), `orders(user_id, created_at)`, `orders(created_at)`, `order_items(order_id)`, `order_items(item_id)`, `stock_movements(item_id, created_at)`.
 
 ## 6. Alur Proses Bisnis
 
@@ -207,6 +207,19 @@ Mengapa aman:
 5. `ItemResource` mengembalikan `image_url` relatif (`/storage/...`) atau
    `null`. Frontend menambahkan origin dari `VITE_API_BASE_URL` agar gambar
    tetap tampil saat klien dan API memakai port berbeda.
+
+### 6.6 Hapus barang (arsip)
+1. Controller memanggil `ItemService::delete()` di dalam `DB::transaction()`.
+2. Service mengunci baris lewat `ItemRepository::lockItemsForUpdate()` sehingga
+   checkout paralel tidak dapat menjual barang setelah pemeriksaan stok.
+3. Stok > 0 -> `ItemHasStockException` (409 `ITEM_HAS_STOCK`), rollback.
+4. Stok 0 -> `deleted_at` diisi (soft delete), lalu berkas gambar dihapus setelah
+   transaksi commit.
+5. Model `Item` memakai `SoftDeletes`, sehingga query daftar, detail, stok,
+   mutasi, dan kunci checkout otomatis mengabaikan barang terarsip.
+6. Riwayat tetap utuh: `order_items` menyimpan snapshot nama dan harga, dan FK
+   `item_id` memakai `ON DELETE RESTRICT` karena baris tidak pernah dihapus
+   fisik. Struk dan laporan membaca snapshot tersebut.
 
 ## 7. Autentikasi & Otorisasi
 
