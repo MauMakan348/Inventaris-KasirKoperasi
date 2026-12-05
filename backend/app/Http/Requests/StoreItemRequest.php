@@ -23,7 +23,7 @@ class StoreItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'sku' => ['required', 'string', 'max:30', Rule::unique('items', 'sku')],
+            'sku' => ['required', 'string', 'max:30', Rule::unique('items', 'sku')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:150'],
             'price' => ['required', 'integer', 'min:1', 'max:100000000'],
             'stock' => ['required', 'integer', 'min:0'],

@@ -96,6 +96,14 @@ class ItemRepository
     }
 
     /**
+     * Archive an item without deleting its history.
+     */
+    public function archive(Item $item): void
+    {
+        $item->delete();
+    }
+
+    /**
      * Store or clear the relative image path of an item.
      */
     public function setImagePath(Item $item, ?string $path): Item

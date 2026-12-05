@@ -53,6 +53,12 @@ class ApiExceptionHandler
                 404,
                 ['item_ids' => $exception->itemIds],
             ),
+            $exception instanceof ItemHasStockException => self::error(
+                'ITEM_HAS_STOCK',
+                $exception->getMessage(),
+                409,
+                ['stock' => $exception->stock],
+            ),
             $exception instanceof IdempotencyKeyMismatchException => self::error(
                 'IDEMPOTENCY_KEY_MISMATCH',
                 $exception->getMessage(),

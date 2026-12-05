@@ -29,7 +29,7 @@ class UpdateItemRequest extends FormRequest
                 'required',
                 'string',
                 'max:30',
-                Rule::unique('items', 'sku')->ignore($this->route('id')),
+                Rule::unique('items', 'sku')->ignore($this->route('id'))->whereNull('deleted_at'),
             ],
             'name' => ['required', 'string', 'max:150'],
             'price' => ['required', 'integer', 'min:1', 'max:100000000'],

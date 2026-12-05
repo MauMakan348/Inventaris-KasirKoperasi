@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Enums\StockMovementType;
+use App\Exceptions\ItemHasStockException;
 use App\Models\Item;
 use App\Models\User;
 use App\Repositories\ItemRepository;
 use App\Repositories\StockMovementRepository;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -87,6 +89,36 @@ class ItemService
             'name' => $data['name'],
             'price' => $data['price'],
         ]);
+    }
+
+    /**
+     * Archive an item only when its stock is zero.
+     *
+     * The row is locked so a concurrent checkout cannot sell the item after
+     * the stock check but before the archive is written.
+     */
+    public function delete(Item $item): void
+    {
+        $imagePath = DB::transaction(function () use ($item): ?string {
+            $locked = $this->items->lockItemsForUpdate([$item->id])->get($item->id);
+
+            if ($locked === null) {
+                throw (new ModelNotFoundException)->setModel(Item::class, [$item->id]);
+            }
+
+            if ($locked->stock > 0) {
+                throw new ItemHasStockException($locked->stock);
+            }
+
+            $path = $locked->image_path;
+            $this->items->archive($locked);
+
+            return $path;
+        }, 3);
+
+        if ($imagePath !== null) {
+            Storage::disk('public')->delete($imagePath);
+        }
     }
 
     /**

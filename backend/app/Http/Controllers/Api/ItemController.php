@@ -70,4 +70,14 @@ class ItemController extends Controller
 
         return new ItemResource($this->itemService->deleteImage($item));
     }
+
+    /**
+     * Archive an item that has no stock left.
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        $this->itemService->delete($this->itemService->show($id));
+
+        return response()->json(['data' => ['message' => 'Barang berhasil dihapus.']]);
+    }
 }
