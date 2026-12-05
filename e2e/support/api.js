@@ -70,6 +70,10 @@ export async function deleteItemImage(token, id) {
   return request(`/items/${id}/image`, { token, method: 'DELETE' })
 }
 
+export async function deleteItem(token, id) {
+  return request(`/items/${id}`, { token, method: 'DELETE' })
+}
+
 export async function getItem(token, id) {
   return request(`/items/${id}`, { token })
 }

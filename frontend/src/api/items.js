@@ -15,6 +15,11 @@ export async function updateItem(id, payload) {
   return response.data.data
 }
 
+export async function deleteItem(id) {
+  const response = await client.delete(`/items/${id}`)
+  return response.data.data
+}
+
 export async function uploadItemImage(id, file) {
   const formData = new FormData()
   formData.append('image', file)

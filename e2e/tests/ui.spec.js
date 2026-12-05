@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import {
   checkout,
   createItem,
+  deleteItem,
   deleteItemImage,
   getItem,
   getOrder,
@@ -225,6 +226,50 @@ test('admin item, duplicate, edit, stock movements and report', async ({ context
   await page.getByRole('button', { name: 'Tampilkan' }).click()
   await expect(page.getByRole('heading', { name: 'Laporan Penjualan' })).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/04-admin-report.png', fullPage: true })
+})
+
+test('admin archives an empty item but rejects one with stock', async ({ context, page }) => {
+  const sold = await createItem(tokens.admin, {
+    sku: uniqueSku('del'),
+    name: 'Barang Arsip E2E',
+    price: 9000,
+    stock: 1,
+  })
+  const order = await checkout(tokens.member, [{ item_id: sold.id, quantity: 1 }], 'TRANSFER')
+  const stocked = await createItem(tokens.admin, {
+    sku: uniqueSku('del'),
+    name: 'Barang Berstok E2E',
+    price: 9000,
+    stock: 2,
+  })
+
+  await openAs(context, page, 'admin', '/admin/items')
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.locator('tr').filter({ hasText: stocked.name }).getByRole('button', { name: 'Hapus' }).click()
+  await expect(page.getByRole('alert')).toContainText('masih memiliki stok')
+  await expect(page.getByRole('link', { name: 'Buka menu Stok' })).toBeVisible()
+  await expect(page.locator('tr').filter({ hasText: stocked.name })).toBeVisible()
+  await page.screenshot({ path: '../evidence/screenshots/16-admin-delete-blocked.png', fullPage: true })
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.locator('tr').filter({ hasText: sold.name }).getByRole('button', { name: 'Hapus' }).click()
+  await expect(page.getByRole('status')).toContainText('Barang berhasil dihapus.')
+  await expect(page.locator('tr').filter({ hasText: sold.name })).toHaveCount(0)
+  await page.screenshot({ path: '../evidence/screenshots/17-admin-delete-success.png', fullPage: true })
+
+  expect((await listItems(tokens.admin)).some((item) => item.id === sold.id)).toBe(false)
+  await expect(getItem(tokens.admin, sold.id)).rejects.toMatchObject({ status: 404 })
+
+  await openAs(context, page, 'member', '/catalog')
+  await expect(page.locator('.item-card').filter({ hasText: sold.name })).toHaveCount(0)
+
+  await openAs(context, page, 'cashier', '/pos')
+  await expect(page.locator('.item-card').filter({ hasText: sold.name })).toHaveCount(0)
+
+  await openAs(context, page, 'member', `/orders/${order.id}`)
+  await expect(page.getByRole('heading', { name: 'Kudakan Koperasi' })).toBeVisible()
+  await expect(page.locator('main')).toContainText(sold.name)
 })
 
 test('cashier checkout, receipt and print emulation', async ({ context, page }) => {

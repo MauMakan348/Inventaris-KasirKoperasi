@@ -20,6 +20,7 @@ const SCENARIOS = [
   { code: 'HP-08', title: 'All-or-Nothing di bawah beban', rounds: 5 },
   { code: 'HP-09', title: 'Key sama, request paralel', rounds: 5 },
   { code: 'HP-10', title: 'Retry berurutan dan payload berbeda', rounds: 5 },
+  { code: 'HP-11', title: 'Pembelian paralel melawan hapus barang', rounds: 5 },
 ]
 
 function fail(message) {
@@ -361,6 +362,15 @@ async function runRound({ scenario, round, adminToken, cashierToken, memberToken
     })
   }
 
+  if (scenario.code === 'HP-11') {
+    return runHp11Round({
+      scenario,
+      round,
+      adminToken,
+      cashierToken,
+    })
+  }
+
   const itemKeyById = {}
   const itemIds = {}
 
@@ -540,6 +550,87 @@ async function runHp10Round({ scenario, round, adminToken, cashierToken }) {
     counts: { success: 2, expected: 0, mismatch: mismatch.status === 422 ? 1 : 0, unexpected: errors.length === 0 ? 0 : 1 },
     durationMs: 0,
     stockText: `A=${state.stock}`,
+    winnerText: '',
+    errors,
+  }
+}
+
+async function runHp11Round({ scenario, round, adminToken, cashierToken }) {
+  const item = await createItem(adminToken, scenario.code, round, 'A', 1)
+  const payload = checkoutPayload('CASHIER', [['A', 1]], { A: item.id })
+
+  const { results, durationMs } = await runSimultaneously([
+    () =>
+      request('/orders', {
+        method: 'POST',
+        token: cashierToken,
+        body: payload,
+      }),
+    () => request(`/items/${item.id}`, { method: 'DELETE', token: adminToken }),
+  ])
+
+  const [checkoutResult, deleteResult] = results
+  const errors = []
+
+  if (checkoutResult.status !== 201) {
+    errors.push(`checkout ${describeUnexpected(checkoutResult)}, seharusnya 201`)
+  }
+
+  const deleteArchived = deleteResult.status === 200
+  const deleteRejected =
+    deleteResult.status === 409 && deleteResult.data?.error?.code === 'ITEM_HAS_STOCK'
+
+  if (!deleteArchived && !deleteRejected) {
+    errors.push(`hapus ${describeUnexpected(deleteResult)}, seharusnya 200 atau 409 ITEM_HAS_STOCK`)
+  }
+
+  let stockText = 'A=terarsip'
+
+  if (deleteArchived) {
+    const detail = await request(`/items/${item.id}`, { token: adminToken })
+    const list = await request('/items', { token: adminToken })
+
+    if (detail.status !== 404) {
+      errors.push(`barang terarsip masih bisa dibaca (HTTP ${detail.status})`)
+    }
+
+    if (list.status === 200 && (list.data?.data || []).some((entry) => entry.id === item.id)) {
+      errors.push('barang terarsip masih muncul di daftar')
+    }
+
+    if (checkoutResult.status === 201) {
+      const order = await request(`/orders/${checkoutResult.data?.data?.id}`, { token: adminToken })
+
+      if (order.status !== 200 || order.data?.data?.items?.[0]?.item_name !== item.name) {
+        errors.push('struk pembelian yang berlomba dengan hapus tidak terbaca')
+      }
+    }
+  } else if (deleteRejected) {
+    const state = await verifyItem(adminToken, item.id, 0, 1)
+    errors.push(...state.errors)
+    stockText = `A=${state.stock}`
+  }
+
+  const status = errors.length === 0 ? 'PASS' : 'FAIL'
+
+  console.log(
+    `${scenario.code} ronde ${round}/${scenario.rounds}: ${status} | checkout=${checkoutResult.status} hapus=${deleteResult.status} | stok akhir ${stockText} | ${Math.round(durationMs)} ms`,
+  )
+
+  for (const error of errors) {
+    console.log(`  kegagalan: ${error}`)
+  }
+
+  return {
+    pass: errors.length === 0,
+    counts: {
+      success: checkoutResult.status === 201 ? 1 : 0,
+      expected: deleteRejected ? 1 : 0,
+      mismatch: 0,
+      unexpected: errors.length === 0 ? 0 : 1,
+    },
+    durationMs,
+    stockText,
     winnerText: '',
     errors,
   }

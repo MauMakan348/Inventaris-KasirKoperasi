@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { parseApiError } from '../api/errors'
 import {
   createItem,
+  deleteItem,
   deleteItemImage,
   listItems,
   updateItem,
@@ -28,6 +30,7 @@ export default function AdminItemsPage() {
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState('')
   const [warningMessage, setWarningMessage] = useState('')
+  const [deleteError, setDeleteError] = useState(null)
 
   const [formMode, setFormMode] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
@@ -291,8 +294,30 @@ export default function AdminItemsPage() {
     })
   }
 
-  function handleDeleteImage() {
-    if (!editingId) {
+  function handleDelete(item) {
+    if (!window.confirm(`Hapus barang "${item.name}"? Barang akan hilang dari daftar dan katalog.`)) {
+      return
+    }
+
+    run(async () => {
+      setDeleteError(null)
+      setSuccessMessage('')
+      setWarningMessage('')
+
+      try {
+        await deleteItem(item.id)
+        setSuccessMessage('Barang berhasil dihapus.')
+        if (editingId === item.id) {
+          closeForm()
+        }
+        await loadItems()
+      } catch (deleteItemError) {
+        setDeleteError(parseApiError(deleteItemError))
+      }
+    })
+  }
+
+  function handleDeleteImage() {    if (!editingId) {
       return
     }
 
@@ -451,6 +476,16 @@ export default function AdminItemsPage() {
           </p>
         )}
 
+        {deleteError && (
+          <ErrorAlert error={deleteError}>
+            {deleteError.code === 'ITEM_HAS_STOCK' && (
+              <Link className="btn btn-ghost btn-small" to="/admin/stock">
+                Buka menu Stok
+              </Link>
+            )}
+          </ErrorAlert>
+        )}
+
         {loading && <Loading label="Memuat barang..." />}
 
         {error && (
@@ -496,13 +531,23 @@ export default function AdminItemsPage() {
                       <td>{formatRupiah(item.price)}</td>
                       <td>{item.stock}</td>
                       <td>
-                        <button
-                          className="btn btn-ghost btn-small"
-                          type="button"
-                          onClick={() => openEditForm(item)}
-                        >
-                          Ubah
-                        </button>
+                        <div className="button-row">
+                          <button
+                            className="btn btn-ghost btn-small"
+                            type="button"
+                            onClick={() => openEditForm(item)}
+                          >
+                            Ubah
+                          </button>
+                          <button
+                            className="btn btn-ghost btn-small"
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            disabled={submitting}
+                          >
+                            Hapus
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
