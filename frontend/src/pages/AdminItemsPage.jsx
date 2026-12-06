@@ -43,6 +43,7 @@ export default function AdminItemsPage() {
   const [imageError, setImageError] = useState('')
 
   const imageInputRef = useRef(null)
+  const feedbackRef = useRef(null)
   const { submitting, run } = useSubmitGuard()
 
   const editingId = editingItem?.id ?? null
@@ -100,6 +101,12 @@ export default function AdminItemsPage() {
       URL.revokeObjectURL(imagePreview)
     }
   }, [imagePreview])
+
+  useEffect(() => {
+    if (deleteError || successMessage === 'Barang berhasil dihapus.') {
+      feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [deleteError, successMessage])
 
   function resetImageInput() {
     setImageFile(null)
@@ -464,27 +471,29 @@ export default function AdminItemsPage() {
           </button>
         </div>
 
-        {successMessage && (
-          <p className="alert-success" role="status">
-            {successMessage}
-          </p>
-        )}
+        <div ref={feedbackRef}>
+          {successMessage && (
+            <p className="alert-success" role="status">
+              {successMessage}
+            </p>
+          )}
 
-        {warningMessage && (
-          <p className="alert-warning" role="alert">
-            {warningMessage}
-          </p>
-        )}
+          {warningMessage && (
+            <p className="alert-warning" role="alert">
+              {warningMessage}
+            </p>
+          )}
 
-        {deleteError && (
-          <ErrorAlert error={deleteError}>
-            {deleteError.code === 'ITEM_HAS_STOCK' && (
-              <Link className="btn btn-ghost btn-small" to="/admin/stock">
-                Buka menu Stok
-              </Link>
-            )}
-          </ErrorAlert>
-        )}
+          {deleteError && (
+            <ErrorAlert error={deleteError}>
+              {deleteError.code === 'ITEM_HAS_STOCK' && (
+                <Link className="btn btn-ghost btn-small" to="/admin/stock">
+                  Buka menu Stok
+                </Link>
+              )}
+            </ErrorAlert>
+          )}
+        </div>
 
         {loading && <Loading label="Memuat barang..." />}
 
