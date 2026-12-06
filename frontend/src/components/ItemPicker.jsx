@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { formatRupiah } from '../utils/format'
+import { filterItemsBySearch } from '../utils/items'
 import ErrorAlert from './ErrorAlert'
 import Loading from './Loading'
 
@@ -7,16 +8,7 @@ export default function ItemPicker({ items, loading, error, onReload, onAdd }) {
   const [search, setSearch] = useState('')
 
   const filteredItems = useMemo(() => {
-    const term = search.trim().toLowerCase()
-
-    if (term === '') {
-      return items
-    }
-
-    return items.filter(
-      (item) =>
-        item.name.toLowerCase().includes(term) || item.sku.toLowerCase().includes(term),
-    )
+    return filterItemsBySearch(items, search)
   }, [items, search])
 
   return (

@@ -244,6 +244,18 @@ test('admin archives an empty item but rejects one with stock', async ({ context
     price: 9000,
     stock: 2,
   })
+  const searchableByName = await createItem(tokens.admin, {
+    sku: uniqueSku('search-name'),
+    name: 'Alfalfa Premium E2E',
+    price: 7000,
+    stock: 7,
+  })
+  const searchableBySku = await createItem(tokens.admin, {
+    sku: uniqueSku('search-sku'),
+    name: 'Pakan Khusus E2E',
+    price: 8000,
+    stock: 8,
+  })
 
   await openAs(context, page, 'admin', '/admin/items')
 
@@ -275,25 +287,55 @@ test('admin archives an empty item but rejects one with stock', async ({ context
 
    await page.getByRole('link', { name: 'Buka menu Stok' }).click()
    await expect(page).toHaveURL(new RegExp(`/admin/stock\\?item=${stocked.id}$`))
-   await expect(page.locator('#stock-item')).toHaveValue(String(stocked.id))
-   await expect(page.getByText(`Stok saat ini: ${stocked.stock}`)).toBeVisible()
-   await expect(page.getByRole('heading', { name: 'Restock' })).toBeVisible()
-   await expect(page.locator('#opname-actual')).toHaveValue('')
-   await expect(page.locator('#opname-actual')).toBeFocused()
+    const itemSearch = page.getByRole('combobox', { name: 'Pilih barang' })
+    await expect(itemSearch).toHaveValue(stocked.name)
+    await expect(page.getByText(`Stok saat ini: ${stocked.stock}`)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Restock' })).toBeVisible()
+    await expect(page.locator('#opname-actual')).toHaveValue('')
+    await expect(page.locator('#opname-actual')).toBeFocused()
 
-   await page.reload()
-   await expect(page.locator('#stock-item')).toHaveValue(String(stocked.id))
-   await expect(page.locator('#opname-actual')).toBeFocused()
+    await itemSearch.fill('alfalfa')
+    await expect(page.getByRole('option')).toHaveCount(1)
+    await expect(page.getByRole('option')).toContainText(searchableByName.name)
+    await expect(page.getByRole('option')).toContainText(searchableByName.sku)
+    await expect(page.getByRole('option')).toContainText(`Stok: ${searchableByName.stock}`)
 
-   await page.goBack()
-   await expect(page).toHaveURL(/\/admin\/items$/)
-   await page.goForward()
-   await expect(page).toHaveURL(new RegExp(`/admin/stock\\?item=${stocked.id}$`))
-   await expect(page.locator('#stock-item')).toHaveValue(String(stocked.id))
+    await itemSearch.fill(searchableBySku.sku.slice(4))
+    await expect(page.getByRole('option')).toHaveCount(1)
+    await expect(page.getByRole('option')).toContainText(searchableBySku.name)
 
-   await page.goto('/admin/stock?item=not-an-id')
-   await expect(page.getByRole('heading', { name: 'Stok Barang' })).toBeVisible()
-   await expect(page.locator('#stock-item')).toBeVisible()
+    await itemSearch.fill('tidak-ada-uji')
+    await expect(page.getByRole('status')).toContainText('Barang tidak ditemukan')
+
+    await page.getByRole('button', { name: 'Hapus isian pencarian barang' }).click()
+    await expect(itemSearch).toHaveValue('')
+    await expect(page.getByRole('option').filter({ hasText: searchableByName.name })).toBeVisible()
+    await expect(page.getByRole('option').filter({ hasText: searchableBySku.name })).toBeVisible()
+
+    await page.getByLabel('Jumlah masuk').fill('5')
+    await page.getByLabel('Stok fisik').fill('5')
+    await itemSearch.fill('Alfalfa')
+    await itemSearch.press('ArrowDown')
+    await itemSearch.press('Enter')
+    await expect(itemSearch).toHaveValue(searchableByName.name)
+    await expect(page.getByText(`Stok saat ini: ${searchableByName.stock}`)).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'Restock' })).toBeVisible()
+    await expect(page.getByLabel('Jumlah masuk')).toHaveValue('')
+    await expect(page.getByLabel('Stok fisik')).toHaveValue('')
+
+    await page.reload()
+    await expect(itemSearch).toHaveValue(searchableByName.name)
+    await expect(page.locator('#opname-actual')).toBeFocused()
+
+    await page.goBack()
+    await expect(page).toHaveURL(/\/admin\/items$/)
+    await page.goForward()
+    await expect(page).toHaveURL(new RegExp(`/admin/stock\\?item=${searchableByName.id}$`))
+    await expect(itemSearch).toHaveValue(searchableByName.name)
+
+    await page.goto('/admin/stock?item=not-an-id')
+    await expect(page.getByRole('heading', { name: 'Stok Barang' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Pilih barang' })).toBeVisible()
    await expect(page.locator('.alert-error')).toHaveCount(0)
 
    await page.goto('/admin/items')

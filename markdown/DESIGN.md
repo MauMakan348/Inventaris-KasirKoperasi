@@ -80,7 +80,17 @@ merek. Jangan memakai `--primary` untuk pesan sukses atau gagal.
 
 Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 
-## 6. Aturan halaman login
+## 6. Pemilih barang pada halaman Stok
+
+1. `AdminStockPage` memakai `ItemSearchSelect`, bukan dropdown panjang.
+2. Kotak pencarian memakai pola combobox aksesibel dengan `role="combobox"`,
+   `role="listbox"`, `aria-expanded`, `aria-activedescendant`, dan label terhubung.
+3. Hasil memfilter nama atau SKU secara lokal tanpa request baru, urut berdasarkan
+   nama, menampilkan SKU dan stok, serta memakai batas tinggi dengan gulir.
+4. Panah, Enter, Esc, Tab, dan tombol hapus isian mendukung alur keyboard.
+   Fokus terlihat memakai token `--primary`; warna baru tidak ditambahkan.
+
+## 7. Aturan halaman login
 
 1. `/login` menampilkan satu form untuk semua role: email, password, dan tombol
    `Masuk`.
@@ -95,7 +105,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 7. Otorisasi tetap diperiksa server pada setiap endpoint; UI tidak pernah menjadi
    penentu hak akses.
 
-## 7. Kartu katalog anggota
+## 8. Kartu katalog anggota
 
 1. Grid memakai `repeat(4, minmax(0, 1fr))`; tepat empat kartu per baris pada
    layar lebar, satu kartu satu barang. Pencarian nama/SKU tetap di atas grid.
@@ -116,7 +126,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 7. Perubahan ini hanya untuk katalog anggota; `ItemPicker` milik POS tidak
    diubah.
 
-## 8. Hapus barang di panel admin
+## 9. Hapus barang di panel admin
 
 1. Setiap baris daftar barang punya tombol `Hapus` di samping `Ubah`, memakai
    `.btn.btn-ghost.btn-small` di dalam `.button-row`.
@@ -132,7 +142,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
    tutup form bila barang yang sedang diubah ikut terhapus, lalu muat ulang
    daftar tanpa reload halaman.
 
-## 9. Responsif dan cetak
+## 10. Responsif dan cetak
 
 - `max-width: 640px`: padding kartu auth, header, navigasi, dan konten menyusut.
 - `max-width: 900px`: grid POS, katalog, laporan, dan tabel berubah menjadi satu
@@ -142,7 +152,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 - Latar halaman login memakai GIF `frontend/public/login-bg.gif` dengan lapisan
   `--bg` 50% agar form tetap terbaca.
 
-## 10. Log perubahan desain
+## 11. Log perubahan desain
 
 | Fase | Perubahan |
 |---|---|
@@ -157,3 +167,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 15 | Daftar barang admin mendapat tombol `Hapus` dan dialog konfirmasi. Penolakan stok > 0 tampil sebagai `.alert-error` dengan tautan ke menu Stok. |
 | Fase 15b | Dialog hapus dan opname memakai elemen `<dialog>` di dalam halaman. Fokus awal berada pada `Batal`, aksi berbahaya memakai `.btn-danger`, dan hasil hapus tampil pada banner tetap di viewport. |
 | Fase 15c | Tautan penolakan stok membawa `item` ke halaman Stok. Barang dipilih otomatis, riwayat dimuat, dan fokus diarahkan ke isian `Stok fisik` tanpa mengisi nilainya. |
+| Fase 15d | Halaman Stok memakai `ItemSearchSelect` untuk pencarian lokal nama/SKU, hasil terurut, daftar bergulir, dan navigasi keyboard. |

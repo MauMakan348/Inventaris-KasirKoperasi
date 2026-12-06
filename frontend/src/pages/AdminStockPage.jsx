@@ -6,6 +6,7 @@ import { listMovements, opname, restock } from '../api/stock'
 import ErrorAlert from '../components/ErrorAlert'
 import ConfirmDialog from '../components/ConfirmDialog'
 import FormField from '../components/FormField'
+import ItemSearchSelect from '../components/ItemSearchSelect'
 import Loading from '../components/Loading'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { formatDateTime } from '../utils/format'
@@ -187,14 +188,17 @@ export default function AdminStockPage() {
     setOpnameFieldErrors({})
   }
 
-  function handleSelectedChange(event) {
-    const nextId = Number(event.target.value) || null
+  function handleSelectedChange(item) {
+    const nextId = item?.id ?? null
     setSelectedId(nextId)
-    setSearchParams(nextId === null ? {} : { item: String(nextId) })
+    setSearchParams(nextId === null ? {} : { item: String(nextId) }, { replace: true })
     setMovements([])
     setMovementsLoading(Boolean(nextId))
     setMovementsError(null)
     clearOperationMessages()
+    setRestockForm({ quantity: '', note: '' })
+    setOpnameForm({ actual_stock: '', note: '' })
+    setOpnameConfirmation(null)
   }
 
   function applyItemUpdate(updatedItem) {
@@ -350,16 +354,12 @@ export default function AdminStockPage() {
           {selectedItem && <span className="muted-text">Stok saat ini: {selectedItem.stock}</span>}
         </div>
 
-        <div className="form-field">
-          <label htmlFor="stock-item">Pilih barang</label>
-          <select id="stock-item" value={selectedId ?? ''} onChange={handleSelectedChange}>
-            {items.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name} ({item.sku})
-              </option>
-            ))}
-          </select>
-        </div>
+        <ItemSearchSelect
+          key={selectedId ?? 'no-selection'}
+          items={items}
+          selectedId={selectedId}
+          onChange={handleSelectedChange}
+        />
       </section>
 
       <div className="admin-columns">
