@@ -7,7 +7,7 @@ const GIFS = Object.values(
     import: 'default',
   }),
 )
-const IMAGE_SIZE = 120
+const IMAGE_SIZE = 200
 const SPEED = 110
 
 function prefersReducedMotion() {

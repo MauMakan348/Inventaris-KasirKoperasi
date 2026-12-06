@@ -313,8 +313,8 @@ a {
   position: absolute;
   top: 0;
   left: 0;
-  width: 120px;
-  height: 120px;
+  width: 200px;
+  height: 200px;
   object-fit: cover;
   opacity: 0.18;
   pointer-events: none;
@@ -1224,13 +1224,6 @@ a {
   }
 }
 
-@media (max-width: 600px) {
-  .bouncing-backdrop img {
-    width: 88px;
-    height: 88px;
-  }
-}
-
 @page {
   margin: 8mm;
 }
@@ -1265,6 +1258,10 @@ a {
 .admin-form {
   display: grid;
   gap: 0.85rem;
+}
+
+.item-form-panel {
+  scroll-margin-top: 6rem;
 }
 
 .form-grid {

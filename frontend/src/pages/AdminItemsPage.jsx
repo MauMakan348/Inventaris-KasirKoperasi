@@ -44,9 +44,11 @@ export default function AdminItemsPage() {
   const [imageError, setImageError] = useState('')
 
   const imageInputRef = useRef(null)
+  const formPanelRef = useRef(null)
   const deleteCancelRef = useRef(null)
   const { submitting, run } = useSubmitGuard()
   const [deleteCandidate, setDeleteCandidate] = useState(null)
+  const [formScrollRequest, setFormScrollRequest] = useState(0)
 
   const editingId = editingItem?.id ?? null
   const isEditing = formMode === 'edit'
@@ -104,6 +106,26 @@ export default function AdminItemsPage() {
     }
   }, [imagePreview])
 
+  useEffect(() => {
+    if (!formMode || !formPanelRef.current) {
+      return
+    }
+
+    const panel = formPanelRef.current
+    const bounds = panel.getBoundingClientRect()
+    const fullyVisible = bounds.top >= 0 && bounds.bottom <= window.innerHeight
+    const firstEditable = panel.querySelector(
+      'input:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled])',
+    )
+
+    if (!fullyVisible) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      panel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+    }
+
+    firstEditable?.focus()
+  }, [editingId, formMode, formScrollRequest])
+
   function resetImageInput() {
     setImageFile(null)
     setImagePreview(null)
@@ -123,6 +145,7 @@ export default function AdminItemsPage() {
     setSuccessMessage('')
     setWarningMessage('')
     resetImageInput()
+    setFormScrollRequest((current) => current + 1)
   }
 
   function openEditForm(item) {
@@ -139,6 +162,7 @@ export default function AdminItemsPage() {
     setSuccessMessage('')
     setWarningMessage('')
     resetImageInput()
+    setFormScrollRequest((current) => current + 1)
   }
 
   function closeForm() {
@@ -401,7 +425,7 @@ export default function AdminItemsPage() {
       )}
 
       {formMode && (
-        <section className="panel">
+        <section ref={formPanelRef} className="panel item-form-panel">
           <div className="panel-head">
             <h2>{isEditing ? 'Ubah Barang' : 'Tambah Barang'}</h2>
           </div>

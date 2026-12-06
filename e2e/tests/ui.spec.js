@@ -230,6 +230,46 @@ test('admin item, duplicate, edit, stock movements and report', async ({ context
   await page.screenshot({ path: '../evidence/screenshots/04-admin-report.png', fullPage: true })
 })
 
+test('admin item form scrolls and focuses for long lists without shifting visible form', async ({ context, page }) => {
+  await page.setViewportSize({ width: 1024, height: 1200 })
+  await openAs(context, page, 'admin', '/admin/items')
+  const formPanel = page.locator('.item-form-panel')
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const topBeforeCreate = await page.evaluate(() => window.scrollY)
+  await page.getByRole('button', { name: 'Tambah Barang' }).click()
+  await expect(formPanel).toBeVisible()
+  await expect(page.getByLabel('SKU')).toBeFocused()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(topBeforeCreate)
+  await page.getByRole('button', { name: 'Batal' }).click()
+
+  const items = await Promise.all(
+    Array.from({ length: 18 }, (_, index) =>
+      createItem(tokens.admin, {
+        sku: uniqueSku(`scroll-${index}`),
+        name: `ZZZ Scroll E2E ${String(index).padStart(2, '0')}`,
+        price: 9000 + index,
+        stock: 1,
+      }),
+    ),
+  )
+  const target = items.at(-1)
+
+  await page.reload()
+  const targetRow = page.locator('tr').filter({ hasText: target.name })
+  await expect(targetRow).toBeVisible()
+  await targetRow.scrollIntoViewIfNeeded()
+  await targetRow.getByRole('button', { name: 'Ubah' }).click()
+
+  await expect.poll(async () => {
+    const bounds = await formPanel.boundingBox()
+    return Boolean(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 1200)
+  }).toBe(true)
+  await expect(page.getByLabel('SKU')).toBeFocused()
+  await expect(page.getByLabel('SKU')).toHaveValue(target.sku)
+  await expect(page.getByLabel('Nama')).toHaveValue(target.name)
+})
+
 test('admin bouncing backdrop is permanent and accessible', async ({ context, page }) => {
   await openAs(context, page, 'admin', '/admin/items')
   await expect(page.locator('.bouncing-backdrop')).toHaveCount(0)

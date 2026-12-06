@@ -156,7 +156,16 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
    tutup form bila barang yang sedang diubah ikut terhapus, lalu muat ulang
    daftar tanpa reload halaman.
 
-## 11. Responsif dan cetak
+## 11. Gulir dan fokus form barang admin
+
+1. Saat `Tambah Barang` atau `Ubah` ditekan, panel form memakai ref dan efek
+   setelah render untuk menggulir ke awal panel bila panel belum terlihat penuh.
+2. `scroll-margin-top` memberi ruang untuk header dan navigasi. Perilaku memakai
+   gulir halus kecuali `prefers-reduced-motion: reduce`, yang memakai gulir langsung.
+3. Fokus berpindah ke isian pertama yang bisa diedit. Mengganti barang saat form
+   terbuka mengulangi gulir dan fokus; dialog hapus tetap mengelola fokusnya sendiri.
+
+## 12. Responsif dan cetak
 
 - `max-width: 640px`: padding kartu auth, header, navigasi, dan konten menyusut.
 - `max-width: 900px`: grid POS, katalog, laporan, dan tabel berubah menjadi satu
@@ -166,7 +175,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 - Latar halaman login memakai GIF `frontend/public/login-bg.gif` dengan lapisan
   `--bg` 50% agar form tetap terbaca.
 
-## 12. Log perubahan desain
+## 13. Log perubahan desain
 
 | Fase | Perubahan |
 |---|---|
@@ -183,3 +192,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 15c | Tautan penolakan stok membawa `item` ke halaman Stok. Barang dipilih otomatis, riwayat dimuat, dan fokus diarahkan ke isian `Stok fisik` tanpa mengisi nilainya. |
 | Fase 15d | Halaman Stok memakai `ItemSearchSelect` untuk pencarian lokal nama/SKU, hasil terurut, daftar bergulir, dan navigasi keyboard. |
 | Fase 16 | Panel admin mendapat `BouncingBackdrop` dekoratif permanen dengan GIF lokal, layer di belakang konten, dukungan reduced-motion, dan aturan cetak. |
+| Fase 16 | Panel form barang menggulir ke viewport dan memfokuskan isian pertama setelah Tambah atau Ubah, tanpa menggeser halaman bila panel sudah terlihat penuh. |
