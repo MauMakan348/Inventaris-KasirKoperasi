@@ -222,6 +222,21 @@
 - [x] Perbarui tangkapan layar, REQUIREMENTS, PRD (hapus dari luar ruang lingkup, tambah aturan baru), ARCHITECTURE, RULES, DESIGN, CODE_REVIEW, README.
 - [x] Verifikasi manual: hapus barang kosong, coba hapus barang berstok, lihat struk lama dan laporan.
 
+## Fase 16. Bouncing GIF pada panel admin
+
+- [x] Tambahkan `BouncingBackdrop` dengan daftar GIF otomatis dari
+  `frontend/src/assets/bouncing/` memakai `import.meta.glob` eager dan `?url`.
+- [x] Gerakkan satu GIF dengan `requestAnimationFrame`, delta waktu terbatas,
+  batas viewport, pantulan sudut, preload GIF berikutnya, dan atribut indeks uji.
+- [x] Render efek hanya untuk ADMIN, letakkan di belakang UI, dukung layar kecil,
+  cetak, `prefers-reduced-motion`, serta tanpa efek bila GIF kurang dari dua.
+- [x] Tambahkan toggle header admin dengan preferensi `localStorage` aman.
+- [x] Laporkan ukuran setiap GIF tanpa mengubah, mengompres, atau mengganti nama.
+- [x] Tambahkan E2E role, gerak, pantulan, aksesibilitas, toggle, refresh, dan
+  reduced-motion; matikan efek pada spesifikasi lama.
+- [x] Perbarui bukti screenshot, dokumentasi desain, dan struktur frontend.
+- [x] Jalankan lint, build, E2E dua kali pada `smart_koperasi_e2e`, dan rebuild image.
+
 ## Definition of Done
 
 Pekerjaan dianggap selesai apabila:

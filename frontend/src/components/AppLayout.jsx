@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import BouncingBackdrop from './BouncingBackdrop'
 import { useAuth } from '../context/useAuth'
+import {
+  readBouncingBackdropPreference,
+  writeBouncingBackdropPreference,
+} from '../utils/bouncingBackdrop'
 import { homePathForRole, ROLE_LABELS } from '../utils/roles'
 
 const NAV_BY_ROLE = {
@@ -24,6 +29,7 @@ export default function AppLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [loggingOut, setLoggingOut] = useState(false)
+  const [backdropEnabled, setBackdropEnabled] = useState(readBouncingBackdropPreference)
 
   const items = NAV_BY_ROLE[user.role] || []
 
@@ -33,8 +39,17 @@ export default function AppLayout() {
     navigate('/login', { replace: true })
   }
 
+  function toggleBackdrop() {
+    setBackdropEnabled((current) => {
+      const next = !current
+      writeBouncingBackdropPreference(next)
+      return next
+    })
+  }
+
   return (
     <div className="app-shell">
+      {user.role === 'ADMIN' && backdropEnabled && <BouncingBackdrop />}
       <header className="app-header">
         <Link className="brand" to={homePathForRole(user.role)}>
           <img className="brand-logo" src="/logo.png" alt="" aria-hidden="true" />
@@ -45,6 +60,16 @@ export default function AppLayout() {
           <span className={`role-badge role-${user.role.toLowerCase()}`}>
             {ROLE_LABELS[user.role] || user.role}
           </span>
+          {user.role === 'ADMIN' && (
+            <button
+              className="btn btn-ghost btn-small"
+              type="button"
+              aria-pressed={backdropEnabled}
+              onClick={toggleBackdrop}
+            >
+              {backdropEnabled ? 'Matikan efek' : 'Nyalakan efek'}
+            </button>
+          )}
           <button className="btn btn-ghost" type="button" onClick={handleLogout} disabled={loggingOut}>
             {loggingOut ? 'Keluar...' : 'Keluar'}
           </button>

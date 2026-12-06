@@ -90,7 +90,21 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 4. Panah, Enter, Esc, Tab, dan tombol hapus isian mendukung alur keyboard.
    Fokus terlihat memakai token `--primary`; warna baru tidak ditambahkan.
 
-## 7. Aturan halaman login
+## 7. BouncingBackdrop pada panel admin
+
+1. `BouncingBackdrop` adalah dekorasi non-interaktif yang hanya dirender untuk
+   ADMIN. Komponen memakai GIF lokal melalui `import.meta.glob` dan tidak
+   mengubah data atau memanggil API.
+2. Wadah fixed menutupi viewport, memakai `pointer-events: none`, dan berada di
+   bawah header, navigasi, konten, banner, serta dialog. GIF bergerak dengan
+   `transform: translate3d`; perubahan GIF hanya terjadi saat memantul.
+3. Efek memakai token desain dan opasitas rendah agar konten tetap terbaca.
+   Ukuran GIF mengecil pada layar kecil. `prefers-reduced-motion: reduce` dan
+   media cetak menyembunyikan efek.
+4. Tombol header admin mengaktifkan atau mematikan efek. Preferensi tampilan
+   disimpan di `localStorage` dengan fallback aman bila storage tidak tersedia.
+
+## 8. Aturan halaman login
 
 1. `/login` menampilkan satu form untuk semua role: email, password, dan tombol
    `Masuk`.
@@ -105,7 +119,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 7. Otorisasi tetap diperiksa server pada setiap endpoint; UI tidak pernah menjadi
    penentu hak akses.
 
-## 8. Kartu katalog anggota
+## 9. Kartu katalog anggota
 
 1. Grid memakai `repeat(4, minmax(0, 1fr))`; tepat empat kartu per baris pada
    layar lebar, satu kartu satu barang. Pencarian nama/SKU tetap di atas grid.
@@ -126,7 +140,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 7. Perubahan ini hanya untuk katalog anggota; `ItemPicker` milik POS tidak
    diubah.
 
-## 9. Hapus barang di panel admin
+## 10. Hapus barang di panel admin
 
 1. Setiap baris daftar barang punya tombol `Hapus` di samping `Ubah`, memakai
    `.btn.btn-ghost.btn-small` di dalam `.button-row`.
@@ -142,7 +156,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
    tutup form bila barang yang sedang diubah ikut terhapus, lalu muat ulang
    daftar tanpa reload halaman.
 
-## 10. Responsif dan cetak
+## 11. Responsif dan cetak
 
 - `max-width: 640px`: padding kartu auth, header, navigasi, dan konten menyusut.
 - `max-width: 900px`: grid POS, katalog, laporan, dan tabel berubah menjadi satu
@@ -152,7 +166,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 - Latar halaman login memakai GIF `frontend/public/login-bg.gif` dengan lapisan
   `--bg` 50% agar form tetap terbaca.
 
-## 11. Log perubahan desain
+## 12. Log perubahan desain
 
 | Fase | Perubahan |
 |---|---|
@@ -168,3 +182,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 15b | Dialog hapus dan opname memakai elemen `<dialog>` di dalam halaman. Fokus awal berada pada `Batal`, aksi berbahaya memakai `.btn-danger`, dan hasil hapus tampil pada banner tetap di viewport. |
 | Fase 15c | Tautan penolakan stok membawa `item` ke halaman Stok. Barang dipilih otomatis, riwayat dimuat, dan fokus diarahkan ke isian `Stok fisik` tanpa mengisi nilainya. |
 | Fase 15d | Halaman Stok memakai `ItemSearchSelect` untuk pencarian lokal nama/SKU, hasil terurut, daftar bergulir, dan navigasi keyboard. |
+| Fase 16 | Panel admin mendapat `BouncingBackdrop` dekoratif dengan GIF lokal, layer di belakang konten, toggle preferensi tampilan, dukungan reduced-motion, dan aturan cetak. |

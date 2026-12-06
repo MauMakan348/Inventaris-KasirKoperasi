@@ -90,10 +90,11 @@ KasirKoperasi/
 ├── frontend/                        # React + Vite
 │   ├── src/api/                     # Axios dan seluruh pemanggil API
 │   ├── src/context/                 # AuthContext
-│   ├── src/components/              # Layout, cart, catalog card, alert, route, form, ItemSearchSelect
+│   ├── src/components/              # Layout, cart, catalog card, alert, route, form, ItemSearchSelect, BouncingBackdrop
 │   ├── src/hooks/                   # useCart, useSubmitGuard, useIdempotencyKey
 │   ├── src/pages/                   # Login, register, POS, katalog, orders, admin
-│   ├── src/utils/                   # checkout, format, images, items, labels, roles, idempotency
+│   ├── src/utils/                   # checkout, format, images, items, labels, roles, idempotency, bouncingBackdrop
+│   ├── src/assets/bouncing/         # GIF dekoratif admin, disiapkan pemilik
 │   ├── src/App.jsx
 │   ├── src/main.jsx
 │   ├── package.json

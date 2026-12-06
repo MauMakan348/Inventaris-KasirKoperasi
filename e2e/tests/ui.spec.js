@@ -59,6 +59,12 @@ test.beforeAll(async ({ request }) => {
 })
 
 test.beforeEach(async ({ page }, testInfo) => {
+  if (!testInfo.title.includes('bouncing backdrop')) {
+    await page.addInitScript(() => {
+      localStorage.setItem('kudakan_bouncing_backdrop', 'false')
+    })
+  }
+
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -228,6 +234,51 @@ test('admin item, duplicate, edit, stock movements and report', async ({ context
   await page.getByRole('button', { name: 'Tampilkan' }).click()
   await expect(page.getByRole('heading', { name: 'Laporan Penjualan' })).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/04-admin-report.png', fullPage: true })
+})
+
+test('admin bouncing backdrop is accessible, animated, and configurable', async ({ context, page }) => {
+  await openAs(context, page, 'admin', '/admin/items')
+  const backdrop = page.locator('.bouncing-backdrop')
+  const image = backdrop.locator('img')
+
+  await expect(backdrop).toHaveAttribute('aria-hidden', 'true')
+  await expect(backdrop).toHaveCSS('pointer-events', 'none')
+  await expect(image).toHaveAttribute('alt', '')
+  await expect(image).toHaveAttribute('data-gif-index', /^\d+$/)
+  await page.screenshot({ path: '../evidence/screenshots/18-admin-bouncing-backdrop.png', fullPage: true })
+
+  const initialTransform = await image.getAttribute('style')
+  await expect
+    .poll(() => image.getAttribute('style'), { timeout: 3000 })
+    .not.toBe(initialTransform)
+
+  await page.setViewportSize({ width: 320, height: 320 })
+  const initialGifIndex = await image.getAttribute('data-gif-index')
+  await expect
+    .poll(() => image.getAttribute('data-gif-index'), { timeout: 5000 })
+    .not.toBe(initialGifIndex)
+
+  await page.getByRole('link', { name: 'Stok' }).click()
+  await expect(page.getByRole('heading', { name: 'Stok Barang' })).toBeVisible()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await expect(backdrop).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
+  await expect(backdrop).toHaveCount(1)
+  await page.getByRole('button', { name: 'Matikan efek' }).click()
+  await expect(backdrop).toHaveCount(0)
+  await page.reload()
+  await expect(backdrop).toHaveCount(0)
+  await page.getByRole('button', { name: 'Nyalakan efek' }).click()
+  await expect(backdrop).toHaveCount(1)
+
+  await openAs(context, page, 'cashier', '/pos')
+  await expect(page.locator('.bouncing-backdrop')).toHaveCount(0)
+  await openAs(context, page, 'member', '/catalog')
+  await expect(page.locator('.bouncing-backdrop')).toHaveCount(0)
 })
 
 test('admin archives an empty item but rejects one with stock', async ({ context, page }) => {
