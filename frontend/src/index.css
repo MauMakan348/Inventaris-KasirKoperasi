@@ -233,6 +233,64 @@ a {
   background: var(--bg);
 }
 
+.btn-danger {
+  color: var(--primary-contrast);
+  background: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.feedback-banner {
+  position: fixed;
+  z-index: 20;
+  top: 1rem;
+  left: 50%;
+  width: min(42rem, calc(100% - 2rem));
+  transform: translateX(-50%);
+}
+
+.feedback-banner .alert-success,
+.feedback-banner .alert-error,
+.feedback-banner .alert-warning {
+  margin-bottom: 0;
+  box-shadow: var(--shadow);
+}
+
+.confirm-dialog {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: rgba(42, 31, 31, 0.35);
+}
+
+.confirm-dialog-card {
+  width: min(32rem, 100%);
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.confirm-dialog-body {
+  margin-bottom: 1rem;
+}
+
+.confirm-dialog-body p:last-child {
+  margin-bottom: 0;
+}
+
 /* App shell */
 
 .app-shell {

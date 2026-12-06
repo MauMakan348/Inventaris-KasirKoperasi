@@ -10,6 +10,7 @@ import {
   uploadItemImage,
 } from '../api/items'
 import ErrorAlert from '../components/ErrorAlert'
+import ConfirmDialog from '../components/ConfirmDialog'
 import FormField from '../components/FormField'
 import Loading from '../components/Loading'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
@@ -43,8 +44,9 @@ export default function AdminItemsPage() {
   const [imageError, setImageError] = useState('')
 
   const imageInputRef = useRef(null)
-  const feedbackRef = useRef(null)
+  const deleteCancelRef = useRef(null)
   const { submitting, run } = useSubmitGuard()
+  const [deleteCandidate, setDeleteCandidate] = useState(null)
 
   const editingId = editingItem?.id ?? null
   const isEditing = formMode === 'edit'
@@ -101,12 +103,6 @@ export default function AdminItemsPage() {
       URL.revokeObjectURL(imagePreview)
     }
   }, [imagePreview])
-
-  useEffect(() => {
-    if (deleteError || successMessage === 'Barang berhasil dihapus.') {
-      feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
-  }, [deleteError, successMessage])
 
   function resetImageInput() {
     setImageFile(null)
@@ -301,10 +297,19 @@ export default function AdminItemsPage() {
     })
   }
 
-  function handleDelete(item) {
-    if (!window.confirm(`Hapus barang "${item.name}"? Barang akan hilang dari daftar dan katalog.`)) {
+  function openDeleteDialog(item) {
+    setDeleteError(null)
+    setSuccessMessage('')
+    setWarningMessage('')
+    setDeleteCandidate(item)
+  }
+
+  function handleDeleteConfirm() {
+    if (!deleteCandidate) {
       return
     }
+
+    const item = deleteCandidate
 
     run(async () => {
       setDeleteError(null)
@@ -317,9 +322,11 @@ export default function AdminItemsPage() {
         if (editingId === item.id) {
           closeForm()
         }
+        setDeleteCandidate(null)
         await loadItems()
       } catch (deleteItemError) {
         setDeleteError(parseApiError(deleteItemError))
+        setDeleteCandidate(null)
       }
     })
   }
@@ -352,6 +359,47 @@ export default function AdminItemsPage() {
 
   return (
     <div className="stack">
+      {(successMessage || warningMessage || deleteError) && (
+        <div className="feedback-banner">
+          {successMessage && (
+            <p className="alert-success" role="status">
+              {successMessage}
+            </p>
+          )}
+          {warningMessage && (
+            <p className="alert-warning" role="alert">
+              {warningMessage}
+            </p>
+          )}
+          {deleteError && (
+            <ErrorAlert error={deleteError}>
+              {deleteError.code === 'ITEM_HAS_STOCK' && (
+                <Link className="btn btn-ghost btn-small" to="/admin/stock">
+                  Buka menu Stok
+                </Link>
+              )}
+            </ErrorAlert>
+          )}
+        </div>
+      )}
+
+      {deleteCandidate && (
+        <ConfirmDialog
+          title="Hapus barang?"
+          cancelRef={deleteCancelRef}
+          submitting={submitting}
+          confirmLabel="Hapus barang"
+          busyLabel="Menghapus..."
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={handleDeleteConfirm}
+        >
+          <p>
+            Hapus barang <strong>{deleteCandidate.name}</strong>? Barang akan hilang dari daftar dan
+            katalog.
+          </p>
+        </ConfirmDialog>
+      )}
+
       {formMode && (
         <section className="panel">
           <div className="panel-head">
@@ -471,30 +519,6 @@ export default function AdminItemsPage() {
           </button>
         </div>
 
-        <div ref={feedbackRef}>
-          {successMessage && (
-            <p className="alert-success" role="status">
-              {successMessage}
-            </p>
-          )}
-
-          {warningMessage && (
-            <p className="alert-warning" role="alert">
-              {warningMessage}
-            </p>
-          )}
-
-          {deleteError && (
-            <ErrorAlert error={deleteError}>
-              {deleteError.code === 'ITEM_HAS_STOCK' && (
-                <Link className="btn btn-ghost btn-small" to="/admin/stock">
-                  Buka menu Stok
-                </Link>
-              )}
-            </ErrorAlert>
-          )}
-        </div>
-
         {loading && <Loading label="Memuat barang..." />}
 
         {error && (
@@ -551,7 +575,7 @@ export default function AdminItemsPage() {
                           <button
                             className="btn btn-ghost btn-small"
                             type="button"
-                            onClick={() => handleDelete(item)}
+                            onClick={() => openDeleteDialog(item)}
                             disabled={submitting}
                           >
                             Hapus

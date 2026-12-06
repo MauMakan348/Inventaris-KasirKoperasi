@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { parseApiError } from '../api/errors'
 import { listItems } from '../api/items'
 import { listMovements, opname, restock } from '../api/stock'
 import ErrorAlert from '../components/ErrorAlert'
+import ConfirmDialog from '../components/ConfirmDialog'
 import FormField from '../components/FormField'
 import Loading from '../components/Loading'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
@@ -33,6 +34,8 @@ export default function AdminStockPage() {
   const [opnameError, setOpnameError] = useState(null)
   const [opnameFieldErrors, setOpnameFieldErrors] = useState({})
   const [opnameSuccess, setOpnameSuccess] = useState('')
+  const [opnameConfirmation, setOpnameConfirmation] = useState(null)
+  const opnameCancelRef = useRef(null)
 
   const restockGuard = useSubmitGuard()
   const opnameGuard = useSubmitGuard()
@@ -199,20 +202,20 @@ export default function AdminStockPage() {
     const actualStock = Number(opnameForm.actual_stock)
     const difference = actualStock - selectedItem.stock
 
-    const confirmed = window.confirm(
-      [
-        `Stok sistem saat ini: ${selectedItem.stock}`,
-        `Stok fisik yang diinput: ${actualStock}`,
-        `Selisih: ${difference}`,
-        '',
-        'Lanjutkan stock opname?',
-      ].join('\n'),
-    )
+    setOpnameConfirmation({
+      itemName: selectedItem.name,
+      systemStock: selectedItem.stock,
+      actualStock,
+      difference,
+    })
+  }
 
-    if (!confirmed) {
+  function confirmOpname() {
+    if (!opnameConfirmation || !selectedId) {
       return
     }
 
+    const { actualStock } = opnameConfirmation
     opnameGuard.run(async () => {
       setOpnameError(null)
       setOpnameFieldErrors({})
@@ -231,6 +234,7 @@ export default function AdminStockPage() {
             ? 'Stok sudah sesuai, tidak ada perubahan.'
             : 'Stock opname berhasil.',
         )
+        setOpnameConfirmation(null)
         await loadMovements(selectedId)
       } catch (saveError) {
         const parsed = parseApiError(saveError)
@@ -240,6 +244,7 @@ export default function AdminStockPage() {
         } else {
           setOpnameError(parsed)
         }
+        setOpnameConfirmation(null)
       }
     })
   }
@@ -271,6 +276,24 @@ export default function AdminStockPage() {
 
   return (
     <div className="stack">
+      {opnameConfirmation && (
+        <ConfirmDialog
+          title="Konfirmasi stock opname"
+          cancelRef={opnameCancelRef}
+          submitting={opnameGuard.submitting}
+          confirmLabel="Simpan opname"
+          busyLabel="Menyimpan..."
+          onCancel={() => setOpnameConfirmation(null)}
+          onConfirm={confirmOpname}
+        >
+          <p>
+            {opnameConfirmation.itemName}: stok sistem {opnameConfirmation.systemStock}, stok fisik{' '}
+            {opnameConfirmation.actualStock}, selisih {opnameConfirmation.difference}.
+          </p>
+          <p>Lanjutkan stock opname?</p>
+        </ConfirmDialog>
+      )}
+
       <section className="panel">
         <div className="panel-head">
           <h2>Stok Barang</h2>

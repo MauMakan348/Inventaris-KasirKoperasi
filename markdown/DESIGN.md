@@ -120,8 +120,10 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 
 1. Setiap baris daftar barang punya tombol `Hapus` di samping `Ubah`, memakai
    `.btn.btn-ghost.btn-small` di dalam `.button-row`.
-2. Klik `Hapus` membuka dialog konfirmasi `window.confirm` yang menyebut nama
-   barang dan akibatnya: barang hilang dari daftar dan katalog.
+2. Klik `Hapus` membuka elemen `<dialog>` di dalam halaman yang menyebut nama
+   barang dan akibatnya: barang hilang dari daftar dan katalog. Dialog dapat
+   ditutup dengan `Esc`, memindahkan fokus ke `Batal`, dan memakai tombol
+   konfirmasi berbahaya.
 3. Bila server menolak dengan `ITEM_HAS_STOCK`, tampilkan `.alert-error` berisi
    pesan server dan tautan `Buka menu Stok` menuju `/admin/stock`.
 4. Setelah berhasil, tampilkan `.alert-success` "Barang berhasil dihapus.",
@@ -151,3 +153,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 13 | Katalog anggota memakai grid kartu 1:1 (gambar `object-fit: fill`, nama 2 baris, harga `--primary`, badge stok, tombol tambah, placeholder SVG). Admin mendapat thumbnail dan editor gambar pada form barang. |
 | Fase 14 | Pemilih role dan tiga halaman login dihapus; `/login` kembali menjadi satu form. Komponen kartu role dihapus. Sesi tetap satu kunci `sessionStorage` per tab. Katalog anggota memakai empat kartu per baris dan kolom keranjang 20% lebih sempit dari POS. |
 | Fase 15 | Daftar barang admin mendapat tombol `Hapus` dan dialog konfirmasi. Penolakan stok > 0 tampil sebagai `.alert-error` dengan tautan ke menu Stok. |
+| Fase 15b | Dialog hapus dan opname memakai elemen `<dialog>` di dalam halaman. Fokus awal berada pada `Batal`, aksi berbahaya memakai `.btn-danger`, dan hasil hapus tampil pada banner tetap di viewport. |
