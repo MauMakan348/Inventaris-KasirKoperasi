@@ -159,7 +159,8 @@ nonaktif.
 
 Admin dapat menghapus barang dari `Kelola Barang`. Barang hanya boleh dihapus
 bila stoknya 0; bila masih ada stok, server menolak dengan 409 `ITEM_HAS_STOCK`
-dan UI menautkan ke menu Stok. Penghapusan mengarsipkan barang (soft delete),
+dan UI menautkan ke `/admin/stock?item=<id>` dengan barang terkait sudah dipilih.
+Penghapusan mengarsipkan barang (soft delete),
 bukan menghapus baris database. Barang terarsip hilang dari daftar, katalog,
 POS, dan checkout, tetapi struk, riwayat, dan laporan lama tetap menampilkannya.
 SKU barang terarsip boleh dipakai ulang.

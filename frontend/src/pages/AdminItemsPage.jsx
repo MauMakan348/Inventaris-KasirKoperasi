@@ -325,7 +325,7 @@ export default function AdminItemsPage() {
         setDeleteCandidate(null)
         await loadItems()
       } catch (deleteItemError) {
-        setDeleteError(parseApiError(deleteItemError))
+        setDeleteError({ ...parseApiError(deleteItemError), itemId: item.id })
         setDeleteCandidate(null)
       }
     })
@@ -374,7 +374,7 @@ export default function AdminItemsPage() {
           {deleteError && (
             <ErrorAlert error={deleteError}>
               {deleteError.code === 'ITEM_HAS_STOCK' && (
-                <Link className="btn btn-ghost btn-small" to="/admin/stock">
+                <Link className="btn btn-ghost btn-small" to={`/admin/stock?item=${deleteError.itemId}`}>
                   Buka menu Stok
                 </Link>
               )}

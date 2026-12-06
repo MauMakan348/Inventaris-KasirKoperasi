@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { parseApiError } from '../api/errors'
 import { listItems } from '../api/items'
 import { listMovements, opname, restock } from '../api/stock'
@@ -15,7 +15,21 @@ function toInteger(value) {
   return value === '' ? undefined : Number(value)
 }
 
+function parseItemQuery(value) {
+  if (!/^[1-9]\d*$/.test(value || '')) {
+    return null
+  }
+
+  const id = Number(value)
+
+  return Number.isSafeInteger(id) ? id : null
+}
+
 export default function AdminStockPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedItemId = parseItemQuery(searchParams.get('item'))
+  const initialRequestedItemId = useRef(requestedItemId)
+  const shouldFocusOpname = useRef(false)
   const [items, setItems] = useState([])
   const [itemsLoading, setItemsLoading] = useState(true)
   const [itemsError, setItemsError] = useState(null)
@@ -67,7 +81,20 @@ export default function AdminStockPage() {
         if (active) {
           setItems(data)
           setItemsError(null)
-          setSelectedId((current) => current ?? data[0]?.id ?? null)
+          setSelectedId((current) => {
+            if (current !== null && data.some((item) => item.id === current)) {
+              return current
+            }
+
+            const requestedItem = data.find((item) => item.id === initialRequestedItemId.current)
+
+            if (requestedItem) {
+              shouldFocusOpname.current = true
+              return requestedItem.id
+            }
+
+            return data[0]?.id ?? null
+          })
         }
       })
       .catch((loadError) => {
@@ -85,6 +112,28 @@ export default function AdminStockPage() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!shouldFocusOpname.current || selectedId !== initialRequestedItemId.current) {
+      return undefined
+    }
+
+    const input = document.getElementById('opname-actual')
+
+    if (!input) {
+      return undefined
+    }
+
+    shouldFocusOpname.current = false
+    const frame = window.requestAnimationFrame(() => {
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      input.focus()
+    })
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+    }
+  }, [items, selectedId])
 
   useEffect(() => {
     if (!selectedId) {
@@ -141,6 +190,7 @@ export default function AdminStockPage() {
   function handleSelectedChange(event) {
     const nextId = Number(event.target.value) || null
     setSelectedId(nextId)
+    setSearchParams(nextId === null ? {} : { item: String(nextId) })
     setMovements([])
     setMovementsLoading(Boolean(nextId))
     setMovementsError(null)

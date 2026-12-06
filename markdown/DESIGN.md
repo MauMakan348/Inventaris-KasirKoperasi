@@ -125,7 +125,9 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
    ditutup dengan `Esc`, memindahkan fokus ke `Batal`, dan memakai tombol
    konfirmasi berbahaya.
 3. Bila server menolak dengan `ITEM_HAS_STOCK`, tampilkan `.alert-error` berisi
-   pesan server dan tautan `Buka menu Stok` menuju `/admin/stock`.
+   pesan server dan tautan `Buka menu Stok` menuju `/admin/stock?item=<id>`.
+   Halaman Stok memilih barang itu, memuat riwayat mutasi, lalu memindahkan fokus
+   dan tampilan ke isian `Stok fisik`; nilai isian tetap kosong.
 4. Setelah berhasil, tampilkan `.alert-success` "Barang berhasil dihapus.",
    tutup form bila barang yang sedang diubah ikut terhapus, lalu muat ulang
    daftar tanpa reload halaman.
@@ -154,3 +156,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 14 | Pemilih role dan tiga halaman login dihapus; `/login` kembali menjadi satu form. Komponen kartu role dihapus. Sesi tetap satu kunci `sessionStorage` per tab. Katalog anggota memakai empat kartu per baris dan kolom keranjang 20% lebih sempit dari POS. |
 | Fase 15 | Daftar barang admin mendapat tombol `Hapus` dan dialog konfirmasi. Penolakan stok > 0 tampil sebagai `.alert-error` dengan tautan ke menu Stok. |
 | Fase 15b | Dialog hapus dan opname memakai elemen `<dialog>` di dalam halaman. Fokus awal berada pada `Batal`, aksi berbahaya memakai `.btn-danger`, dan hasil hapus tampil pada banner tetap di viewport. |
+| Fase 15c | Tautan penolakan stok membawa `item` ke halaman Stok. Barang dipilih otomatis, riwayat dimuat, dan fokus diarahkan ke isian `Stok fisik` tanpa mengisi nilainya. |

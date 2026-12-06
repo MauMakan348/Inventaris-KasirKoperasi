@@ -273,6 +273,30 @@ test('admin archives an empty item but rejects one with stock', async ({ context
    await expect(page.locator('tr').filter({ hasText: stocked.name })).toBeVisible()
    await page.screenshot({ path: '../evidence/screenshots/16-admin-delete-blocked.png', fullPage: true })
 
+   await page.getByRole('link', { name: 'Buka menu Stok' }).click()
+   await expect(page).toHaveURL(new RegExp(`/admin/stock\\?item=${stocked.id}$`))
+   await expect(page.locator('#stock-item')).toHaveValue(String(stocked.id))
+   await expect(page.getByText(`Stok saat ini: ${stocked.stock}`)).toBeVisible()
+   await expect(page.getByRole('heading', { name: 'Restock' })).toBeVisible()
+   await expect(page.locator('#opname-actual')).toHaveValue('')
+   await expect(page.locator('#opname-actual')).toBeFocused()
+
+   await page.reload()
+   await expect(page.locator('#stock-item')).toHaveValue(String(stocked.id))
+   await expect(page.locator('#opname-actual')).toBeFocused()
+
+   await page.goBack()
+   await expect(page).toHaveURL(/\/admin\/items$/)
+   await page.goForward()
+   await expect(page).toHaveURL(new RegExp(`/admin/stock\\?item=${stocked.id}$`))
+   await expect(page.locator('#stock-item')).toHaveValue(String(stocked.id))
+
+   await page.goto('/admin/stock?item=not-an-id')
+   await expect(page.getByRole('heading', { name: 'Stok Barang' })).toBeVisible()
+   await expect(page.locator('#stock-item')).toBeVisible()
+   await expect(page.locator('.alert-error')).toHaveCount(0)
+
+   await page.goto('/admin/items')
    await page.locator('tr').filter({ hasText: sold.name }).getByRole('button', { name: 'Hapus' }).click()
    await expect(page.getByRole('dialog')).toContainText(sold.name)
    await page.getByRole('dialog').getByRole('button', { name: 'Hapus barang' }).click()
