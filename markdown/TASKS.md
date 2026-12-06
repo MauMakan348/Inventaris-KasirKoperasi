@@ -230,7 +230,7 @@
   batas viewport, pantulan sudut, preload GIF berikutnya, dan atribut indeks uji.
 - [x] Render efek hanya untuk ADMIN, letakkan di belakang UI, dukung layar kecil,
   cetak, `prefers-reduced-motion`, serta tanpa efek bila GIF kurang dari dua.
-- [x] Tambahkan toggle header admin dengan preferensi `localStorage` aman.
+- [x] Pastikan efek permanen tanpa tombol, state toggle, atau penyimpanan preferensi.
 - [x] Laporkan ukuran setiap GIF tanpa mengubah, mengompres, atau mengganti nama.
 - [x] Tambahkan E2E role, gerak, pantulan, aksesibilitas, toggle, refresh, dan
   reduced-motion; matikan efek pada spesifikasi lama.

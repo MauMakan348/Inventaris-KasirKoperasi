@@ -1218,16 +1218,16 @@ a {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .bouncing-backdrop {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .bouncing-backdrop img {
     width: 88px;
     height: 88px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bouncing-backdrop {
-    display: none;
   }
 }
 

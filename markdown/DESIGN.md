@@ -101,8 +101,8 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 3. Efek memakai token desain dan opasitas rendah agar konten tetap terbaca.
    Ukuran GIF mengecil pada layar kecil. `prefers-reduced-motion: reduce` dan
    media cetak menyembunyikan efek.
-4. Tombol header admin mengaktifkan atau mematikan efek. Preferensi tampilan
-   disimpan di `localStorage` dengan fallback aman bila storage tidak tersedia.
+4. Efek selalu aktif untuk ADMIN. Satu-satunya pengecualian adalah pengaturan
+   sistem `prefers-reduced-motion: reduce` dan media cetak.
 
 ## 8. Aturan halaman login
 
@@ -182,4 +182,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 15b | Dialog hapus dan opname memakai elemen `<dialog>` di dalam halaman. Fokus awal berada pada `Batal`, aksi berbahaya memakai `.btn-danger`, dan hasil hapus tampil pada banner tetap di viewport. |
 | Fase 15c | Tautan penolakan stok membawa `item` ke halaman Stok. Barang dipilih otomatis, riwayat dimuat, dan fokus diarahkan ke isian `Stok fisik` tanpa mengisi nilainya. |
 | Fase 15d | Halaman Stok memakai `ItemSearchSelect` untuk pencarian lokal nama/SKU, hasil terurut, daftar bergulir, dan navigasi keyboard. |
-| Fase 16 | Panel admin mendapat `BouncingBackdrop` dekoratif dengan GIF lokal, layer di belakang konten, toggle preferensi tampilan, dukungan reduced-motion, dan aturan cetak. |
+| Fase 16 | Panel admin mendapat `BouncingBackdrop` dekoratif permanen dengan GIF lokal, layer di belakang konten, dukungan reduced-motion, dan aturan cetak. |

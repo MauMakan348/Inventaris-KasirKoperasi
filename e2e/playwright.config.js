@@ -15,6 +15,7 @@ export default defineConfig({
     baseURL: `http://localhost:${frontendPort}`,
     browserName: 'chromium',
     viewport: { width: 1366, height: 768 },
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
   },
   projects: [

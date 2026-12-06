@@ -59,12 +59,6 @@ test.beforeAll(async ({ request }) => {
 })
 
 test.beforeEach(async ({ page }, testInfo) => {
-  if (!testInfo.title.includes('bouncing backdrop')) {
-    await page.addInitScript(() => {
-      localStorage.setItem('kudakan_bouncing_backdrop', 'false')
-    })
-  }
-
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -236,8 +230,11 @@ test('admin item, duplicate, edit, stock movements and report', async ({ context
   await page.screenshot({ path: '../evidence/screenshots/04-admin-report.png', fullPage: true })
 })
 
-test('admin bouncing backdrop is accessible, animated, and configurable', async ({ context, page }) => {
+test('admin bouncing backdrop is permanent and accessible', async ({ context, page }) => {
   await openAs(context, page, 'admin', '/admin/items')
+  await expect(page.locator('.bouncing-backdrop')).toHaveCount(0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
   const backdrop = page.locator('.bouncing-backdrop')
   const image = backdrop.locator('img')
 
@@ -261,19 +258,20 @@ test('admin bouncing backdrop is accessible, animated, and configurable', async 
   await page.getByRole('link', { name: 'Stok' }).click()
   await expect(page.getByRole('heading', { name: 'Stok Barang' })).toBeVisible()
 
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/admin/items')
+  const dialogItem = await createItem(tokens.admin, {
+    sku: uniqueSku('dialog'),
+    name: 'Barang Dialog E2E',
+    price: 9000,
+    stock: 0,
+  })
   await page.reload()
-  await expect(backdrop).toHaveCount(0)
-
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.reload()
-  await expect(backdrop).toHaveCount(1)
-  await page.getByRole('button', { name: 'Matikan efek' }).click()
-  await expect(backdrop).toHaveCount(0)
-  await page.reload()
-  await expect(backdrop).toHaveCount(0)
-  await page.getByRole('button', { name: 'Nyalakan efek' }).click()
-  await expect(backdrop).toHaveCount(1)
+  await page.locator('tr').filter({ hasText: dialogItem.name }).getByRole('button', { name: 'Hapus' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  const dialogZIndex = await dialog.evaluate((element) => Number(getComputedStyle(element).zIndex))
+  const backdropZIndex = await backdrop.evaluate((element) => Number(getComputedStyle(element).zIndex))
+  expect(dialogZIndex).toBeGreaterThan(backdropZIndex)
 
   await openAs(context, page, 'cashier', '/pos')
   await expect(page.locator('.bouncing-backdrop')).toHaveCount(0)
