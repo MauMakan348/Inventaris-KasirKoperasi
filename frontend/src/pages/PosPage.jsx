@@ -301,7 +301,7 @@ export default function PosPage() {
                 id="amount-paid"
                 type="number"
                 min="0"
-                step="1"
+                step="1000"
                 value={amountPaid}
                 onChange={handleAmountPaidChange}
               />
