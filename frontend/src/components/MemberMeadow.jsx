@@ -18,17 +18,17 @@ const CONFIG = {
   idleMax: 8000,
   speedMin: 24,
   speedMax: 52,
-  stepMin: 90,
-  stepMax: 260,
+  stepMin: 60,
+  stepMax: 180,
   stepFrequencyMin: 1.6,
   stepFrequencyMax: 2.5,
-  jumpHeight: 0.34,
+  jumpHeight: 0.17,
   wiggleMin: 1200,
   wiggleMax: 2600,
   saltoInterval: 10000,
   firstSalto: 5000,
   saltoDuration: 1200,
-  saltoHeight: 1.2,
+  saltoHeight: 0.5,
   saltoRotation: 360,
   shadowMinScale: 0.55,
   shadowMaxScale: 1,
@@ -161,6 +161,8 @@ export default function MemberMeadow() {
       const horse = available[Math.floor(Math.random() * available.length)]
       horse.phase = 'salto'
       horse.saltoTime = 0
+      horse.saltoX = horse.x
+      horse.saltoY = horse.y
       previousSaltoRef.current = horse.index
     }
 
@@ -209,8 +211,10 @@ export default function MemberMeadow() {
         }
       }
 
-      const footY = horse.y - height * 0.875
-      element.style.transform = `translate3d(${horse.x}px, ${footY - lift}px, 0) scale(${depth})`
+      const positionX = horse.phase === 'salto' ? horse.saltoX : horse.x
+      const positionY = horse.phase === 'salto' ? horse.saltoY : horse.y
+      const footY = positionY - height * 0.875
+      element.style.transform = `translate3d(${positionX}px, ${footY - lift}px, 0) scale(${depth})`
       element.style.zIndex = String(Math.round(horse.y))
       element.dataset.state = horse.phase
       element.dataset.facing = horse.facing
@@ -226,7 +230,7 @@ export default function MemberMeadow() {
       }
 
       const shadowScale = (1 - lift / Math.max(1, height * CONFIG.saltoHeight)) * depth
-      shadow.style.transform = `translate3d(${horse.x}px, ${horse.y + 3}px, 0) scale(${shadowScale})`
+      shadow.style.transform = `translate3d(${positionX}px, ${positionY + 3}px, 0) scale(${shadowScale})`
       shadow.style.opacity = String(clamp(0.16 - lift / Math.max(1, height * 3), 0.03, 0.16))
       shadow.style.zIndex = String(Math.round(horse.y) - 1)
       void now

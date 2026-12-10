@@ -53,11 +53,20 @@ test.describe('member meadow', () => {
     await expect
       .poll(() => meadow.locator('[data-horse][data-state="salto"]').count(), { timeout: 7_000 })
       .toBe(1)
-    await expect(meadow.locator('[data-horse][data-state="salto"]')).toHaveCount(1)
+    const salto = meadow.locator('[data-horse][data-state="salto"]')
+    const saltoHandle = await salto.elementHandle()
+    expect(saltoHandle).not.toBeNull()
+    const startTransform = await saltoHandle.evaluate((horse) => horse.style.transform)
+    await page.waitForTimeout(300)
+    const midTransform = await saltoHandle.evaluate((horse) => horse.style.transform)
+    const startX = Number(startTransform.match(/translate3d\(([-\d.]+)px/)?.[1])
+    const midX = Number(midTransform.match(/translate3d\(([-\d.]+)px/)?.[1])
+    expect(Math.abs(midX - startX)).toBeLessThan(0.01)
 
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.reload()
     const reducedMeadow = page.locator('[data-meadow]')
+    await expect(reducedMeadow.locator('[data-horse]')).toHaveCount(13)
     const initial = await reducedMeadow.locator('[data-horse]').evaluateAll((horses) =>
       horses.map((horse) => `${horse.dataset.state}:${horse.dataset.facing}:${horse.style.transform}`),
     )
