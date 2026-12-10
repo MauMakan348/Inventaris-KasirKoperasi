@@ -100,7 +100,7 @@ a {
   position: absolute;
   inset: 0;
   background: var(--bg);
-  opacity: 0.5;
+  opacity: 0.3;
   pointer-events: none;
 }
 
@@ -304,6 +304,12 @@ a {
   flex-direction: column;
 }
 
+.app-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
 .bouncing-backdrop {
   position: fixed;
   z-index: 0;
@@ -319,7 +325,7 @@ a {
   width: 200px;
   height: 200px;
   object-fit: cover;
-  opacity: 0.18;
+  opacity: 0.32;
   pointer-events: none;
   user-select: none;
 }
@@ -650,6 +656,12 @@ a {
    Rasio 1,6875:1 membuat lebar kolom kanan = 80% lebar kolom kanan POS. */
 .catalog-layout {
   grid-template-columns: minmax(0, 1.6875fr) minmax(0, 1fr);
+}
+
+.cart-panel-sticky {
+  position: sticky;
+  top: 8.5rem;
+  align-self: start;
 }
 
 .panel {
@@ -990,6 +1002,10 @@ a {
 }
 
 @media (max-width: 640px) {
+  .cart-panel-sticky {
+    top: 8rem;
+  }
+
   .item-image-editor {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -173,7 +173,7 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 - `@media print`: header, navigasi, dan elemen `.no-print` disembunyikan; struk
   memakai lebar penuh.
 - Latar halaman login memakai GIF `frontend/public/login-bg.gif` dengan lapisan
-  `--bg` 50% agar form tetap terbaca.
+  `--bg` 30%, sehingga GIF tampil pada opasitas 70% dan form tetap terbaca.
 
 ## 13. Log perubahan desain
 
