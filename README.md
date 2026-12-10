@@ -4,6 +4,10 @@ POS dan inventaris Kudakan Koperasi untuk kebutuhan pakan, perlengkapan berkuda,
 dan perawatan kuda. Backend memakai Laravel dan PostgreSQL.
 Frontend memakai React dan Vite. Skrip verifikasi ada di `scripts/`.
 
+Aset dekorasi padang rumput anggota berada di `frontend/src/assets/member-meadow/`.
+Implementasi `MemberMeadow` hanya aktif pada role `MEMBER`; aset tersebut tidak
+diubah, dikompres, atau diganti nama.
+
 ## Dokumen konteks
 
 - [REQUIREMENTS](markdown/REQUIREMENTS.md) — API dan skema data.

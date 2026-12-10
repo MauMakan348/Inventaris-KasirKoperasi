@@ -193,3 +193,5 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 15d | Halaman Stok memakai `ItemSearchSelect` untuk pencarian lokal nama/SKU, hasil terurut, daftar bergulir, dan navigasi keyboard. |
 | Fase 16 | Panel admin mendapat `BouncingBackdrop` dekoratif permanen dengan GIF lokal, layer di belakang konten, dukungan reduced-motion, dan aturan cetak. |
 | Fase 16 | Panel form barang menggulir ke viewport dan memfokuskan isian pertama setelah Tambah atau Ubah, tanpa menggeser halaman bila panel sudah terlihat penuh. |
+| Fase 17 | Panel anggota mendapat `MemberMeadow` dari aset lokal pemilik. Satu loop `requestAnimationFrame` mengelola state idle/jalan/salto, kedalaman mengikuti posisi kaki, anchor memakai margin transparan bawah 64/512 gambar, dan hanya role MEMBER merender layer fixed di belakang konten. |
+| Fase 17 | Konfigurasi meadow terpusat di `MemberMeadow.jsx`: 13 kuda, tinggi desktop 72–112 px dan mobile 56–86 px, skala kedalaman 0,7–1,15, area rumput 24–91% desktop dan 28–92% mobile, idle 2–8 detik, salto pertama 5 detik lalu tiap 10 detik. Reduced motion menonaktifkan gerak; cetak menyembunyikan meadow. |
