@@ -16,13 +16,15 @@ const CONFIG = {
   mobileGrassBottom: 0.92,
   idleMin: 2000,
   idleMax: 8000,
-  speedMin: 24,
-  speedMax: 52,
   stepMin: 60,
   stepMax: 180,
-  stepFrequencyMin: 1.6,
-  stepFrequencyMax: 2.5,
+  stepLengthRatio: 0.4,
+  stepVariation: 0.15,
+  hopDurationMin: 220,
+  hopDurationMax: 320,
   jumpHeight: 0.17,
+  hopStartAmplitude: 0.6,
+  hopEndAmplitude: 0.6,
   wiggleMin: 1200,
   wiggleMax: 2600,
   saltoInterval: 10000,
@@ -58,6 +60,19 @@ const BACKGROUND = Object.values(
 const randomBetween = (min, max) => min + Math.random() * (max - min)
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const smoothstep = (value) => value * value * (3 - 2 * value)
+const horseHeightFor = (viewport) => {
+  const narrow = viewport.width <= CONFIG.narrowBreakpoint
+  const baseHeight = (narrow ? CONFIG.mobileBaseHeight : CONFIG.desktopBaseHeight) * viewport.height
+  const minHeight = narrow ? CONFIG.mobileMinHeight : CONFIG.desktopMinHeight
+  const maxHeight = narrow ? CONFIG.mobileMaxHeight : CONFIG.desktopMaxHeight
+  return clamp(baseHeight, minHeight, maxHeight)
+}
+const depthFor = (y, viewport) =>
+  clamp(
+    CONFIG.farScale + (y / viewport.height) * (CONFIG.nearScale - CONFIG.farScale),
+    CONFIG.farScale,
+    CONFIG.nearScale,
+  )
 
 function reducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -89,8 +104,7 @@ function createHorse(index, viewport, deterministic) {
     startY: position.y,
     phase: 'idle',
     phaseTime: deterministic ? 0 : randomBetween(CONFIG.idleMin, CONFIG.idleMax),
-    speed: randomBetween(CONFIG.speedMin, CONFIG.speedMax),
-    stepFrequency: randomBetween(CONFIG.stepFrequencyMin, CONFIG.stepFrequencyMax),
+    stepVariation: randomBetween(1 - CONFIG.stepVariation, 1 + CONFIG.stepVariation),
     wigglePeriod: randomBetween(CONFIG.wiggleMin, CONFIG.wiggleMax),
     wiggleTime: randomBetween(0, CONFIG.wiggleMax),
     facing: deterministic ? (index % 2 === 0 ? 'left' : 'right') : Math.random() < 0.5 ? 'left' : 'right',
@@ -109,12 +123,25 @@ function nextTarget(horse, viewport) {
   const targetX = clamp(horse.x + direction * distance, 0, viewport.width)
   const targetY = randomBetween(top, bottom)
   const distanceTravelled = Math.hypot(targetX - horse.x, targetY - horse.y)
+  const stepLength =
+    horseHeightFor(viewport) *
+    depthFor(horse.y, viewport) *
+    CONFIG.stepLengthRatio *
+    horse.stepVariation
+  const hopCount = Math.max(2, Math.round(distanceTravelled / stepLength))
 
   horse.startX = horse.x
   horse.startY = horse.y
   horse.targetX = targetX
   horse.targetY = targetY
-  horse.phaseTime = Math.max(500, distanceTravelled / horse.speed * 1000)
+  horse.hopCount = hopCount
+  horse.hopDuration = randomBetween(CONFIG.hopDurationMin, CONFIG.hopDurationMax)
+  horse.hopLength = distanceTravelled / hopCount
+  horse.hopDistance = distanceTravelled
+  horse.phaseTime = hopCount * horse.hopDuration
+  horse.phaseElapsed = 0
+  horse.hopProgress = 0
+  horse.hopAmplitude = CONFIG.hopStartAmplitude
   horse.phase = 'walk'
   horse.facing = targetX >= horse.x ? 'right' : 'left'
 }
@@ -172,24 +199,15 @@ export default function MemberMeadow() {
       if (!element || !shadow) return
 
       const viewport = viewportRef.current
-      const narrow = viewport.width <= CONFIG.narrowBreakpoint
-      const baseHeight = (narrow ? CONFIG.mobileBaseHeight : CONFIG.desktopBaseHeight) * viewport.height
-      const minHeight = narrow ? CONFIG.mobileMinHeight : CONFIG.desktopMinHeight
-      const maxHeight = narrow ? CONFIG.mobileMaxHeight : CONFIG.desktopMaxHeight
-      const height = clamp(baseHeight, minHeight, maxHeight)
-      const depth = clamp(
-        CONFIG.farScale + (horse.y / viewport.height) * (CONFIG.nearScale - CONFIG.farScale),
-        CONFIG.farScale,
-        CONFIG.nearScale,
-      )
+      const height = horseHeightFor(viewport)
+      const depth = depthFor(horse.y, viewport)
       horse.depth = depth
-      const walkProgress =
-        horse.phase === 'walk' ? clamp(horse.phaseElapsed / horse.phaseTime, 0, 1) : 0
       const walkJump =
         horse.phase === 'walk'
-          ? Math.abs(Math.sin(walkProgress * Math.PI * horse.stepFrequency)) *
+          ? Math.sin(horse.hopProgress * Math.PI) *
             height *
-            CONFIG.jumpHeight
+            CONFIG.jumpHeight *
+            horse.hopAmplitude
           : 0
       const wiggle = Math.sin((horse.wiggleTime / horse.wigglePeriod) * Math.PI * 2)
       const wiggleScaleX = 1 + wiggle * 0.055
@@ -200,6 +218,14 @@ export default function MemberMeadow() {
       let scaleX = wiggleScaleX
       let scaleY = wiggleScaleY
       let saltoRotation = 0
+
+      if (horse.phase === 'walk') {
+        const air = Math.sin(horse.hopProgress * Math.PI)
+        const landing = clamp((horse.hopProgress - 0.75) / 0.25, 0, 1)
+        rotation += Math.sin(horse.hopProgress * Math.PI) * 4
+        scaleX *= 1 - air * 0.05 + landing * 0.08
+        scaleY *= 1 + air * 0.08 - landing * 0.08
+      }
 
       if (horse.phase === 'salto') {
         const progress = clamp(horse.saltoTime / CONFIG.saltoDuration, 0, 1)
@@ -218,6 +244,15 @@ export default function MemberMeadow() {
       element.style.zIndex = String(Math.round(horse.y))
       element.dataset.state = horse.phase
       element.dataset.facing = horse.facing
+      if (horse.phase === 'walk') {
+        element.dataset.hopCount = String(horse.hopCount)
+        element.dataset.hopMs = String(Math.round(horse.hopDuration))
+        element.dataset.hopDistance = String(horse.hopDistance)
+      } else {
+        delete element.dataset.hopCount
+        delete element.dataset.hopMs
+        delete element.dataset.hopDistance
+      }
       element.style.setProperty('--horse-height', `${height}px`)
 
       const facing = element.firstElementChild
@@ -265,14 +300,30 @@ export default function MemberMeadow() {
           if (!deterministic && horse.phaseTime <= 0) nextTarget(horse, viewportRef.current)
         } else if (horse.phase === 'walk') {
           horse.phaseElapsed = (horse.phaseElapsed || 0) + delta
-          const progress = clamp(horse.phaseElapsed / horse.phaseTime, 0, 1)
-          const eased = smoothstep(progress)
-          horse.x = horse.startX + (horse.targetX - horse.startX) * eased
-          horse.y = horse.startY + (horse.targetY - horse.startY) * eased
-          if (progress >= 1) {
+          const totalProgress = clamp(horse.phaseElapsed / horse.phaseTime, 0, 1)
+          const completedHops = Math.min(horse.hopCount, Math.floor(horse.phaseElapsed / horse.hopDuration))
+          const hopProgress =
+            completedHops >= horse.hopCount
+              ? 1
+              : clamp((horse.phaseElapsed - completedHops * horse.hopDuration) / horse.hopDuration, 0, 1)
+          const distanceProgress =
+            (completedHops + smoothstep(hopProgress)) / horse.hopCount
+          horse.hopProgress = hopProgress
+          horse.hopAmplitude =
+            completedHops === 0
+              ? CONFIG.hopStartAmplitude
+              : completedHops === horse.hopCount - 1
+                ? CONFIG.hopEndAmplitude
+                : 1
+          horse.x = horse.startX + (horse.targetX - horse.startX) * distanceProgress
+          horse.y = horse.startY + (horse.targetY - horse.startY) * distanceProgress
+          if (totalProgress >= 1) {
+            horse.x = horse.targetX
+            horse.y = horse.targetY
             horse.phase = 'idle'
             horse.phaseTime = randomBetween(CONFIG.idleMin, CONFIG.idleMax)
             horse.phaseElapsed = 0
+            horse.hopProgress = 0
           }
         }
         applyVisual(horse, now)

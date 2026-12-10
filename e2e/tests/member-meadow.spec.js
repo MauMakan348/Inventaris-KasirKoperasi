@@ -29,6 +29,42 @@ test.describe('member meadow', () => {
       .poll(() => meadow.locator('[data-horse][data-state="idle"]').count(), { timeout: 2_000 })
       .toBeGreaterThan(0)
 
+    await expect
+      .poll(
+        () =>
+          meadow.locator('[data-horse][data-state="walk"]').evaluateAll((horses) =>
+            horses.findIndex((horse) => Number(horse.dataset.hopCount) >= 3),
+          ),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThanOrEqual(0)
+    const walkingIndex = await meadow.locator('[data-horse][data-state="walk"]').evaluateAll((horses) =>
+      horses.findIndex((horse) => Number(horse.dataset.hopCount) >= 3),
+    )
+    const walkingHorse = meadow.locator('[data-horse][data-state="walk"]').nth(walkingIndex)
+    const walkingHandle = await walkingHorse.elementHandle()
+    expect(walkingHandle).not.toBeNull()
+    const start = await walkingHandle.evaluate((horse) => {
+      const match = horse.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px.*scale\(([-\d.]+)\)/)
+      return {
+        scale: Number(match?.[3]),
+        height: Number.parseFloat(getComputedStyle(horse).getPropertyValue('--horse-height')),
+        hopCount: Number(horse.dataset.hopCount),
+        hopMs: Number(horse.dataset.hopMs),
+        hopDistance: Number(horse.dataset.hopDistance),
+      }
+    })
+    expect(start.hopCount).toBeGreaterThanOrEqual(2)
+    expect(start.hopMs).toBeGreaterThanOrEqual(220)
+    expect(start.hopMs).toBeLessThanOrEqual(320)
+    await expect.poll(() => walkingHandle.evaluate((horse) => horse.dataset.state), { timeout: 5_000 }).toBe('idle')
+    const displayedHeight = start.height * start.scale
+    expect(start.hopDistance / start.hopCount / displayedHeight).toBeGreaterThan(0.3)
+    expect(start.hopDistance / start.hopCount / displayedHeight).toBeLessThan(0.5)
+    const stopped = await walkingHandle.evaluate((horse) => horse.style.transform)
+    await page.waitForTimeout(300)
+    await expect.poll(() => walkingHandle.evaluate((horse) => horse.style.transform)).toBe(stopped)
+
     await page.screenshot({ path: '../evidence/screenshots/19-member-meadow.png', fullPage: true })
 
     await installSession(context, cashier.token)
