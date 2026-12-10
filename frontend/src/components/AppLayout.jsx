@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import BouncingBackdrop from './BouncingBackdrop'
+import MemberMeadow from './MemberMeadow'
 import { useAuth } from '../context/useAuth'
 import { homePathForRole, ROLE_LABELS } from '../utils/roles'
 
@@ -35,8 +36,9 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${user.role === 'MEMBER' ? ' app-shell-member' : ''}`}>
       {user.role === 'ADMIN' && <BouncingBackdrop />}
+      {user.role === 'MEMBER' && <MemberMeadow />}
       <header className="app-header">
         <Link className="brand" to={homePathForRole(user.role)}>
           <img className="brand-logo" src="/logo.png" alt="" aria-hidden="true" />

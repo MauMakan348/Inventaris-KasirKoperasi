@@ -13,6 +13,9 @@
   --success-border: #86efac;
   --danger: #b42318;
   --danger-soft: #fdecea;
+  --meadow-grass: #98b276;
+  --meadow-grass-deep: #6f915d;
+  --meadow-sky: #dce8d2;
   --radius: 10px;
   --shadow: 0 10px 24px rgba(70, 24, 24, 0.08);
 
@@ -319,6 +322,130 @@ a {
   opacity: 0.18;
   pointer-events: none;
   user-select: none;
+}
+
+.member-meadow {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--meadow-grass);
+  background-image: var(--meadow-background, linear-gradient(180deg, var(--meadow-sky) 0 28%, var(--meadow-grass) 28% 100%));
+  background-position: center bottom;
+  background-size: cover;
+}
+
+.member-meadow-horses,
+.member-meadow-shadows {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.member-meadow-horse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  height: var(--horse-height);
+  transform-origin: 50% 87.5%;
+  opacity: 0;
+  will-change: transform;
+}
+
+.member-meadow-horse-ready {
+  opacity: 1;
+}
+
+.member-meadow-horse-facing,
+.member-meadow-horse-body {
+  display: block;
+  width: max-content;
+  height: 100%;
+  transform-origin: 50% 87.5%;
+  will-change: transform;
+}
+
+.member-meadow-horse img {
+  display: block;
+  width: auto;
+  height: 100%;
+  transform-origin: 50% 87.5%;
+  will-change: transform;
+}
+
+.member-meadow-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.14;
+  filter: blur(4px);
+  will-change: transform, opacity;
+}
+
+.member-meadow-grass {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2.6rem;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(78deg, transparent 0 1.2rem, var(--meadow-grass-deep) 1.25rem 1.33rem, transparent 1.38rem 2.2rem),
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--meadow-grass-deep) 52%, transparent));
+  opacity: 0.48;
+  animation: member-meadow-grass-sway 3.4s ease-in-out infinite alternate;
+}
+
+.member-meadow-grass-front {
+  height: 1.8rem;
+  opacity: 0.32;
+  animation-duration: 2.6s;
+  animation-delay: -1.1s;
+}
+
+@keyframes member-meadow-grass-sway {
+  from {
+    transform: skewX(-1deg);
+  }
+
+  to {
+    transform: skewX(1deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .member-meadow-grass {
+    height: 2rem;
+  }
+
+  .member-meadow-grass-front {
+    height: 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member-meadow-horse,
+  .member-meadow-horse-facing,
+  .member-meadow-horse-body,
+  .member-meadow-horse img,
+  .member-meadow-shadow,
+  .member-meadow-grass {
+    animation: none;
+  }
+}
+
+@media print {
+  .member-meadow {
+    display: none;
+  }
 }
 
 .app-header {
