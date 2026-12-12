@@ -1,322 +1,351 @@
 import { useEffect, useRef } from 'react'
-import * as THREE from 'three'
-import { getTrackCurve, getTrackPoint, getTrackTangent } from './loginSceneTrack'
+import islandUrl from '../assets/login-scene/island.jpeg'
 
 const CONFIG = {
-  colors: {
-    skyTop: '#91d8f5',
-    skyBottom: '#eaf7e9',
-    seaDeep: '#0f86d8',
-    seaBright: '#19a7f0',
-    seaFoam: '#ffffff',
-    soil: '#8b5a35',
-    grass: '#7ccf2e',
-    sand: '#e9cf9a',
-    stone: '#b8b3a8',
-  },
-  island: {
-    pointCount: 28,
-    radius: 4.25,
-    radiusVariation: 0.22,
-    topHeight: 0.62,
-    soilDepth: 0.5,
-    grassScale: 0.94,
-    sandScale: 1.04,
-    seed: 18021986,
+  image: {
+    aspectRatio: 1600 / 872,
+    landBounds: { left: 0.16375, right: 0.9575, top: 0.04931, bottom: 0.94954 },
+    edgeFeather: 0.07,
+    maxViewportHeight: 0.94,
+    rightMargin: 16,
+    formGap: 24,
   },
   water: {
-    size: 44,
-    waveHeight: 0.035,
-    waveSpeed: 0.35,
-    sparkleStrength: 0.28,
+    baseColor: [0.035, 0.67, 0.94],
+    deepColor: [0.02, 0.42, 0.82],
+    rippleAmplitude: 0.0018,
+    sparkleStrength: 0.34,
+    foamStrength: 0.08,
+    speed: 0.45,
   },
-  camera: {
-    fov: 38,
-    distance: 15,
-    height: 10,
-    islandOffsetX: 1.7,
-    floatDegrees: 2.5,
-    parallaxPercent: 0.02,
+  vegetation: {
+    waveAmplitude: 0.00115,
+    gustAmplitude: 0.00055,
+    speed: 0.42,
+    tint: [1, 1, 1],
+    strength: 1,
   },
-  lighting: {
-    hemisphereSky: '#d8f4ff',
-    hemisphereGround: '#6e9d5f',
-    sun: '#ffe2b5',
-    intensity: 2.4,
-    shadowMapSize: 1024,
+  motion: {
+    parallaxPixels: 6,
+    smoothing: 0.08,
   },
   quality: {
     maxDpr: 1.5,
     weakDpr: 1,
     weakCores: 4,
     mobileWidth: 768,
-    fogNear: 15,
-    fogFar: 34,
   },
-  track: {
-    ribbonWidth: 0.64,
-    stoneCount: 42,
-    stoneWidth: 0.42,
-    stoneLength: 0.68,
-    stoneHeight: 0.12,
-  },
-  motion: {
-    cameraPeriod: 16000,
-    mouseSmoothing: 0.045,
+  shader: {
+    waterHueMin: 0.43,
+    waterHueMax: 0.62,
+    waterSaturationMin: 0.28,
+    vegetationSaturationMin: 0.22,
+    vegetationGreenMargin: 0.06,
   },
 }
 
-const FALLBACK_URL = Object.values(
-  import.meta.glob('../assets/login-scene/fallback.*', {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }),
-)[0]
+function layoutScene(wrapper) {
+  const width = wrapper.clientWidth || window.innerWidth
+  const height = wrapper.clientHeight || window.innerHeight
+  const card = wrapper.parentElement?.querySelector('.auth-card')
+  const cardRight = card?.getBoundingClientRect().right || Math.min(420, width - 48) + 24
+  const mobile = width < CONFIG.quality.mobileWidth
+  const heightLimit = height * CONFIG.image.maxViewportHeight * CONFIG.image.aspectRatio
+  const desktopWidthLimit =
+    (width - CONFIG.image.rightMargin - cardRight - CONFIG.image.formGap) /
+    (1 - CONFIG.image.landBounds.left)
+  const imageWidth = mobile
+    ? Math.min(width * 0.96, heightLimit)
+    : Math.min(heightLimit, desktopWidthLimit)
+  const imageHeight = imageWidth / CONFIG.image.aspectRatio
+  const imageLeft = mobile ? (width - imageWidth) / 2 : width - CONFIG.image.rightMargin - imageWidth
+  const imageTop = (height - imageHeight) / 2
 
-function seededRandom(seed) {
-  let value = seed >>> 0
-  return () => {
-    value = (value * 1664525 + 1013904223) >>> 0
-    return value / 4294967296
+  return {
+    width,
+    height,
+    imageLeft,
+    imageTop,
+    imageWidth,
+    imageHeight,
+    mobile,
   }
 }
 
-function colorToHex(value) {
-  return new THREE.Color(value)
+function setLayoutStyles(wrapper, layout) {
+  wrapper.style.setProperty('--login-image-left', `${layout.imageLeft}px`)
+  wrapper.style.setProperty('--login-image-top', `${layout.imageTop}px`)
+  wrapper.style.setProperty('--login-image-width', `${layout.imageWidth}px`)
+  wrapper.style.setProperty('--login-image-height', `${layout.imageHeight}px`)
 }
 
-function makeIslandPoints() {
-  const random = seededRandom(CONFIG.island.seed)
-  return Array.from({ length: CONFIG.island.pointCount }, (_, index) => {
-    const angle = (index / CONFIG.island.pointCount) * Math.PI * 2
-    const variation = 1 + (random() - 0.5) * CONFIG.island.radiusVariation
-    return {
-      x: Math.cos(angle) * CONFIG.island.radius * variation,
-      y: Math.sin(angle) * CONFIG.island.radius * variation,
+function analyzeImage(image) {
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  context.drawImage(image, 0, 0)
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+  let waterRed = 0
+  let waterGreen = 0
+  let waterBlue = 0
+  let waterCount = 0
+
+  for (let y = 0; y < canvas.height; y += 1) {
+    for (let x = 0; x < canvas.width; x += 1) {
+      const index = (y * canvas.width + x) * 4
+      const red = pixels[index] / 255
+      const green = pixels[index + 1] / 255
+      const blue = pixels[index + 2] / 255
+      const edge = x < canvas.width * 0.08 || x > canvas.width * 0.92 || y < canvas.height * 0.08 || y > canvas.height * 0.92
+      if (edge && blue > red * 1.08 && blue > green * 0.98 && green > red * 1.05) {
+        waterRed += red
+        waterGreen += green
+        waterBlue += blue
+        waterCount += 1
+      }
     }
-  })
-}
-
-function makeTopGeometry(points, scale, z) {
-  const geometry = new THREE.BufferGeometry()
-  const positions = [0, 0, z]
-  const colors = [0.52, 0.74, 0.28]
-
-  points.forEach((point, index) => {
-    const next = points[(index + 1) % points.length]
-    const localZ = z + Math.sin(index * 1.7) * 0.045
-    positions.push(point.x * scale, point.y * scale, localZ)
-    const blend = (Math.sin(index * 2.7) + 1) * 0.025
-    colors.push(0.48 + blend, 0.72 + blend, 0.23 + blend)
-    positions.push(next.x * scale, next.y * scale, localZ)
-    colors.push(0.48 + blend, 0.72 + blend, 0.23 + blend)
-  })
-
-  const indices = []
-  for (let index = 0; index < points.length; index += 1) {
-    indices.push(0, 1 + index * 2, 1 + index * 2 + 1)
   }
 
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
+  if (!waterCount) return CONFIG.water.baseColor
+  return [waterRed / waterCount, waterGreen / waterCount, waterBlue / waterCount]
 }
 
-function makeSideGeometry(points, scale, top, bottom) {
-  const positions = []
-  const indices = []
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type)
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader)
+    throw new Error('Login scene shader compilation failed')
+  }
+  return shader
+}
 
-  points.forEach((point, index) => {
-    const next = points[(index + 1) % points.length]
-    const offset = index * 4
-    positions.push(
-      point.x * scale,
-      point.y * scale,
-      top,
-      point.x * scale,
-      point.y * scale,
-      bottom,
-      next.x * scale,
-      next.y * scale,
-      top,
-      next.x * scale,
-      next.y * scale,
-      bottom,
+function createProgram(gl) {
+  const vertex = compileShader(
+    gl,
+    gl.VERTEX_SHADER,
+    `#version 300 es
+      in vec2 position;
+      out vec2 uv;
+      void main() {
+        uv = position * 0.5 + 0.5;
+        gl_Position = vec4(position, 0.0, 1.0);
+      }`,
+  )
+  const fragment = compileShader(
+    gl,
+    gl.FRAGMENT_SHADER,
+    `#version 300 es
+      precision highp float;
+      uniform sampler2D imageTexture;
+      uniform vec2 resolution;
+      uniform vec4 imageRect;
+      uniform vec3 waterBase;
+      uniform vec3 waterDeep;
+      uniform float time;
+      uniform float rippleAmplitude;
+      uniform float sparkleStrength;
+      uniform float foamStrength;
+      uniform float waterSpeed;
+      uniform float vegetationWaveAmplitude;
+      uniform float vegetationGustAmplitude;
+      uniform float vegetationSpeed;
+      uniform vec3 vegetationTint;
+      uniform float vegetationStrength;
+      uniform vec2 parallax;
+      out vec4 fragmentColor;
+      in vec2 uv;
+
+      float hash(vec2 value) {
+        return fract(sin(dot(value, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise(vec2 value) {
+        vec2 cell = floor(value);
+        vec2 local = fract(value);
+        local = local * local * (3.0 - 2.0 * local);
+        return mix(
+          mix(hash(cell), hash(cell + vec2(1.0, 0.0)), local.x),
+          mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), local.x),
+          local.y
+        );
+      }
+
+      vec3 hsv(vec3 color) {
+        float maximum = max(max(color.r, color.g), color.b);
+        float minimum = min(min(color.r, color.g), color.b);
+        float delta = maximum - minimum;
+        float hue = 0.0;
+        if (delta > 0.0001) {
+          if (maximum == color.r) hue = mod((color.g - color.b) / delta, 6.0);
+          else if (maximum == color.g) hue = (color.b - color.r) / delta + 2.0;
+          else hue = (color.r - color.g) / delta + 4.0;
+          hue /= 6.0;
+          if (hue < 0.0) hue += 1.0;
+        }
+        return vec3(hue, delta / max(maximum, 0.0001), maximum);
+      }
+
+      float waterMask(vec3 color) {
+        vec3 colorHsv = hsv(color);
+        return smoothstep(0.18, 0.34, colorHsv.y) *
+          smoothstep(${CONFIG.shader.waterHueMin.toFixed(3)}, ${CONFIG.shader.waterHueMin.toFixed(3)} + 0.03, colorHsv.x) *
+          (1.0 - smoothstep(${CONFIG.shader.waterHueMax.toFixed(3)} - 0.04, ${CONFIG.shader.waterHueMax.toFixed(3)}, colorHsv.x)) *
+          smoothstep(0.02, 0.12, color.b - color.r);
+      }
+
+      float vegetationMask(vec3 color) {
+        vec3 colorHsv = hsv(color);
+        float green = smoothstep(${CONFIG.shader.vegetationGreenMargin.toFixed(3)}, 0.16, color.g - max(color.r, color.b));
+        float hue = smoothstep(0.18, 0.28, colorHsv.x) * (1.0 - smoothstep(0.46, 0.57, colorHsv.x));
+        return green * hue * smoothstep(${CONFIG.shader.vegetationSaturationMin.toFixed(3)}, 0.42, colorHsv.y);
+      }
+
+      vec3 proceduralWater(vec2 coordinate) {
+        float depth = smoothstep(0.0, 1.0, coordinate.y);
+        float waves = noise(coordinate * 7.0 + time * waterSpeed);
+        float sparkle = pow(max(0.0, noise(coordinate * 26.0 - time * waterSpeed * 1.7) - 0.72) * 3.57, 10.0);
+        return mix(waterDeep, waterBase, 0.42 + depth * 0.5 + waves * 0.08) + sparkle * sparkleStrength;
+      }
+
+      void main() {
+        vec2 screenUv = vec2(gl_FragCoord.x / resolution.x, 1.0 - gl_FragCoord.y / resolution.y);
+        vec2 localUv = (screenUv - imageRect.xy - parallax / resolution) / imageRect.zw;
+        bool inside = localUv.x >= 0.0 && localUv.x <= 1.0 && localUv.y >= 0.0 && localUv.y <= 1.0;
+        vec3 outsideColor = proceduralWater(screenUv);
+        vec3 color = outsideColor;
+
+        if (inside) {
+          vec3 source = texture(imageTexture, localUv).rgb;
+          float sourceWater = waterMask(source);
+          float vegetation = vegetationMask(source) * vegetationStrength;
+          float wind = sin(localUv.x * 18.0 + time * vegetationSpeed) * vegetationWaveAmplitude;
+          wind += sin(localUv.x * 41.0 - time * vegetationSpeed * 0.63 + localUv.y * 9.0) * vegetationGustAmplitude;
+          wind += sin(time * vegetationSpeed * 0.17 + localUv.x * 3.0) * vegetationGustAmplitude * 0.5;
+          vec2 animatedUv = localUv + vec2(wind * vegetation, 0.0);
+          vec3 animatedSource = texture(imageTexture, animatedUv).rgb;
+          float ripple = sin(localUv.x * 90.0 + time * waterSpeed) * sin(localUv.y * 71.0 - time * waterSpeed * 0.8);
+          vec2 waterUv = localUv + vec2(ripple * rippleAmplitude * sourceWater, ripple * rippleAmplitude * 0.45 * sourceWater);
+          vec3 animatedWater = texture(imageTexture, waterUv).rgb;
+          float sparkle = pow(max(0.0, noise(localUv * 42.0 + time * waterSpeed) - 0.75) * 4.0, 11.0) * sparkleStrength;
+          float foam = pow(max(0.0, noise(localUv * 18.0 + time * waterSpeed * 0.7) - 0.66) * 3.0, 6.0) * foamStrength;
+          color = mix(animatedSource * vegetationTint, animatedWater + sparkle + foam, sourceWater);
+          float edge = min(min(localUv.x, 1.0 - localUv.x), min(localUv.y, 1.0 - localUv.y));
+          float feather = smoothstep(0.0, ${CONFIG.image.edgeFeather.toFixed(3)}, edge);
+          color = mix(outsideColor, color, feather);
+        }
+
+        fragmentColor = vec4(color, 1.0);
+      }`,
+  )
+  const program = gl.createProgram()
+  gl.attachShader(program, vertex)
+  gl.attachShader(program, fragment)
+  gl.linkProgram(program)
+  gl.deleteShader(vertex)
+  gl.deleteShader(fragment)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program)
+    throw new Error('Login scene shader link failed')
+  }
+  return program
+}
+
+function createResources(canvas, image, waterBase, dpr, effectsEnabled) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: false })
+  if (!gl) throw new Error('WebGL2 unavailable')
+
+  const program = createProgram(gl)
+  const buffer = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+
+  const texture = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, texture)
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+
+  const position = gl.getAttribLocation(program, 'position')
+  const uniforms = Object.fromEntries(
+    [
+      'imageTexture',
+      'resolution',
+      'imageRect',
+      'waterBase',
+      'waterDeep',
+      'time',
+      'rippleAmplitude',
+      'sparkleStrength',
+      'foamStrength',
+      'waterSpeed',
+      'vegetationWaveAmplitude',
+      'vegetationGustAmplitude',
+      'vegetationSpeed',
+      'vegetationTint',
+      'vegetationStrength',
+      'parallax',
+    ].map((name) => [name, gl.getUniformLocation(program, name)]),
+  )
+  const resize = (layout) => {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, dpr)
+    canvas.width = Math.max(1, Math.floor(layout.width * pixelRatio))
+    canvas.height = Math.max(1, Math.floor(layout.height * pixelRatio))
+    canvas.style.width = `${layout.width}px`
+    canvas.style.height = `${layout.height}px`
+    gl.viewport(0, 0, canvas.width, canvas.height)
+  }
+  const render = (layout, time, parallax) => {
+    gl.useProgram(program)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.enableVertexAttribArray(position)
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.uniform1i(uniforms.imageTexture, 0)
+    gl.uniform2f(uniforms.resolution, canvas.width, canvas.height)
+    gl.uniform4f(
+      uniforms.imageRect,
+      layout.imageLeft / layout.width,
+      layout.imageTop / layout.height,
+      layout.imageWidth / layout.width,
+      layout.imageHeight / layout.height,
     )
-    indices.push(offset, offset + 1, offset + 2, offset + 1, offset + 3, offset + 2)
-  })
-
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-function makeRibbonGeometry(curve, width) {
-  const positions = []
-  const indices = []
-  const sampleCount = 128
-
-  for (let index = 0; index < sampleCount; index += 1) {
-    const t = index / sampleCount
-    const point = getTrackPoint(t)
-    const tangent = getTrackTangent(t)
-    const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width / 2)
-    positions.push(point.x - side.x, 0.69 + point.y * 0.015, point.z - side.z)
-    positions.push(point.x + side.x, 0.69 + point.y * 0.015, point.z + side.z)
-    const next = (index + 1) % sampleCount
-    indices.push(index * 2, next * 2, index * 2 + 1, next * 2, next * 2 + 1, index * 2 + 1)
+    gl.uniform3fv(uniforms.waterBase, waterBase)
+    gl.uniform3fv(uniforms.waterDeep, CONFIG.water.deepColor)
+    gl.uniform1f(uniforms.time, time / 1000)
+    gl.uniform1f(uniforms.rippleAmplitude, effectsEnabled ? CONFIG.water.rippleAmplitude : 0)
+    gl.uniform1f(uniforms.sparkleStrength, effectsEnabled ? CONFIG.water.sparkleStrength : 0)
+    gl.uniform1f(uniforms.foamStrength, effectsEnabled ? CONFIG.water.foamStrength : 0)
+    gl.uniform1f(uniforms.waterSpeed, effectsEnabled ? CONFIG.water.speed : 0)
+    gl.uniform1f(uniforms.vegetationWaveAmplitude, effectsEnabled ? CONFIG.vegetation.waveAmplitude : 0)
+    gl.uniform1f(uniforms.vegetationGustAmplitude, effectsEnabled ? CONFIG.vegetation.gustAmplitude : 0)
+    gl.uniform1f(uniforms.vegetationSpeed, effectsEnabled ? CONFIG.vegetation.speed : 0)
+    gl.uniform3fv(uniforms.vegetationTint, CONFIG.vegetation.tint)
+    gl.uniform1f(uniforms.vegetationStrength, CONFIG.vegetation.strength)
+    gl.uniform2f(uniforms.parallax, parallax.x, parallax.y)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-function disposeScene(scene) {
-  scene.traverse((object) => {
-    object.geometry?.dispose()
-    if (Array.isArray(object.material)) {
-      object.material.forEach((material) => material.dispose())
-    } else {
-      object.material?.dispose()
-    }
-  })
-}
-
-function makeScene(canvas, wrapper) {
-  const narrow = window.innerWidth < CONFIG.quality.mobileWidth
-  const weak = narrow || (navigator.hardwareConcurrency || 8) <= CONFIG.quality.weakCores
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, weak ? CONFIG.quality.weakDpr : CONFIG.quality.maxDpr))
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.12
-  renderer.shadowMap.enabled = !weak
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
-
-  const scene = new THREE.Scene()
-  scene.fog = new THREE.Fog(CONFIG.colors.skyBottom, CONFIG.quality.fogNear, CONFIG.quality.fogFar)
-
-  const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 0.1, 100)
-  const island = new THREE.Group()
-  island.position.x = CONFIG.camera.islandOffsetX
-  scene.add(island)
-
-  const points = makeIslandPoints()
-  const soil = new THREE.Mesh(
-    makeSideGeometry(points, 1, CONFIG.island.topHeight, -CONFIG.island.soilDepth),
-    new THREE.MeshStandardMaterial({ color: CONFIG.colors.soil, roughness: 0.92 }),
-  )
-  const grass = new THREE.Mesh(
-    makeTopGeometry(points, CONFIG.island.grassScale, CONFIG.island.topHeight),
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 }),
-  )
-  const sand = new THREE.Mesh(
-    makeTopGeometry(points, CONFIG.island.sandScale, 0.2),
-    new THREE.MeshStandardMaterial({ color: CONFIG.colors.sand, roughness: 0.98 }),
-  )
-  soil.castShadow = soil.receiveShadow = !weak
-  grass.castShadow = grass.receiveShadow = !weak
-  sand.receiveShadow = !weak
-  island.add(soil, sand, grass)
-
-  const cliffMaterial = new THREE.MeshStandardMaterial({ color: CONFIG.colors.stone, roughness: 0.98 })
-  const cliffGeometry = new THREE.DodecahedronGeometry(0.4, 0)
-  for (let index = 0; index < 5; index += 1) {
-    const point = points[Math.floor(index * points.length / 5)]
-    const rock = new THREE.Mesh(cliffGeometry, cliffMaterial)
-    rock.position.set(point.x * 0.99, 0.05 + index * 0.18, point.y * 0.99)
-    rock.scale.set(1.2, 0.55 + index * 0.08, 0.75)
-    rock.castShadow = rock.receiveShadow = !weak
-    island.add(rock)
+  return {
+    gl,
+    program,
+    buffer,
+    texture,
+    resize,
+    render,
+    dispose() {
+      gl.deleteTexture(texture)
+      gl.deleteBuffer(buffer)
+      gl.deleteProgram(program)
+    },
   }
-
-  const track = getTrackCurve()
-  const ribbon = new THREE.Mesh(
-    makeRibbonGeometry(track, CONFIG.track.ribbonWidth),
-    new THREE.MeshStandardMaterial({ color: CONFIG.colors.sand, roughness: 0.98 }),
-  )
-  island.add(ribbon)
-
-  const stoneMaterial = new THREE.MeshStandardMaterial({ color: CONFIG.colors.stone, roughness: 0.94 })
-  const stones = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(CONFIG.track.stoneWidth, CONFIG.track.stoneHeight, CONFIG.track.stoneLength),
-    stoneMaterial,
-    CONFIG.track.stoneCount,
-  )
-  const stoneObject = new THREE.Object3D()
-  for (let index = 0; index < CONFIG.track.stoneCount; index += 1) {
-    const t = index / CONFIG.track.stoneCount
-    const point = getTrackPoint(t)
-    const tangent = getTrackTangent(t)
-    stoneObject.position.set(point.x, 0.78 + point.y * 0.015, point.z)
-    stoneObject.rotation.y = Math.atan2(tangent.x, tangent.z)
-    stoneObject.scale.set(0.85 + (index % 3) * 0.12, 1, 0.8 + (index % 2) * 0.15)
-    stoneObject.updateMatrix()
-    stones.setMatrixAt(index, stoneObject.matrix)
-  }
-  stones.instanceMatrix.needsUpdate = true
-  stones.castShadow = stones.receiveShadow = !weak
-  island.add(stones)
-
-  const waterMaterial = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 } },
-    vertexShader: `
-      uniform float time;
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec3 transformed = position;
-        transformed.z += sin(position.x * 1.2 + time) * ${CONFIG.water.waveHeight.toFixed(3)};
-        transformed.z += cos(position.y * 1.4 + time * 0.8) * ${CONFIG.water.waveHeight.toFixed(3)};
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float time;
-      varying vec2 vUv;
-      void main() {
-        float sparkle = pow(max(0.0, sin(vUv.x * 80.0 + time * 2.0) * sin(vUv.y * 65.0 - time)), 18.0);
-        vec3 deep = vec3(${new THREE.Color(CONFIG.colors.seaDeep).r.toFixed(3)}, ${new THREE.Color(CONFIG.colors.seaDeep).g.toFixed(3)}, ${new THREE.Color(CONFIG.colors.seaDeep).b.toFixed(3)});
-        vec3 bright = vec3(${new THREE.Color(CONFIG.colors.seaBright).r.toFixed(3)}, ${new THREE.Color(CONFIG.colors.seaBright).g.toFixed(3)}, ${new THREE.Color(CONFIG.colors.seaBright).b.toFixed(3)});
-        vec3 color = mix(deep, bright, vUv.y) + sparkle * ${CONFIG.water.sparkleStrength.toFixed(3)};
-        gl_FragColor = vec4(color, 1.0);
-      }
-    `,
-  })
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(CONFIG.water.size, CONFIG.water.size, 24, 24), waterMaterial)
-  water.rotation.x = -Math.PI / 2
-  water.position.y = -0.55
-  scene.add(water)
-
-  scene.add(new THREE.HemisphereLight(CONFIG.lighting.hemisphereSky, CONFIG.lighting.hemisphereGround, 1.55))
-  const sunlight = new THREE.DirectionalLight(CONFIG.lighting.sun, CONFIG.lighting.intensity)
-  sunlight.position.set(-8, 12, 7)
-  sunlight.castShadow = !weak
-  sunlight.shadow.mapSize.set(CONFIG.lighting.shadowMapSize, CONFIG.lighting.shadowMapSize)
-  sunlight.shadow.camera.left = -12
-  sunlight.shadow.camera.right = 12
-  sunlight.shadow.camera.top = 12
-  sunlight.shadow.camera.bottom = -12
-  scene.add(sunlight)
-
-  const resize = () => {
-    const width = wrapper.clientWidth || window.innerWidth
-    const height = wrapper.clientHeight || window.innerHeight
-    renderer.setSize(width, height, false)
-    camera.aspect = width / height
-    camera.updateProjectionMatrix()
-  }
-  resize()
-
-  return { renderer, scene, camera, water, island, resize, weak }
 }
 
 export default function LoginScene() {
@@ -328,106 +357,117 @@ export default function LoginScene() {
     const canvas = canvasRef.current
     if (!wrapper || !canvas) return undefined
 
-    let resources
-    let frameId = null
     let active = true
-    let lastTime = null
-    let elapsed = 0
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const mouse = { x: 0, y: 0, targetX: 0, targetY: 0 }
+    let frameId = null
+    let resources = null
+    let image = null
+    let layout = null
+    let waterBase = CONFIG.water.baseColor
+    let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let parallax = { x: 0, y: 0 }
+    let targetParallax = { x: 0, y: 0 }
 
-    const fallback = () => {
+    const cleanupResources = () => {
+      resources?.dispose()
+      resources = null
+    }
+    const setFallback = () => {
       if (!active) return
-      if (resources) {
-        disposeScene(resources.scene)
-        resources.renderer.dispose()
-      }
+      if (frameId !== null) cancelAnimationFrame(frameId)
+      frameId = null
+      cleanupResources()
       wrapper.dataset.scene = 'fallback'
-      if (FALLBACK_URL) wrapper.style.setProperty('--login-scene-fallback', `url("${FALLBACK_URL}")`)
-      canvas.style.display = 'none'
     }
-
-    try {
-      const context = canvas.getContext('webgl2') || canvas.getContext('webgl')
-      if (!context) {
-        fallback()
-        return () => {
-          active = false
-        }
-      }
-      resources = makeScene(canvas, wrapper)
-    } catch {
-      fallback()
-      return () => {
-        active = false
-      }
+    const resize = () => {
+      if (!image) return
+      layout = layoutScene(wrapper)
+      setLayoutStyles(wrapper, layout)
+      resources?.resize(layout)
+      if (resources && reduced) resources.render(layout, 0, parallax)
     }
-
-    const { renderer, scene, camera, water, island, resize, weak } = resources
-    const resizeObserver = new ResizeObserver(resize)
-    resizeObserver.observe(wrapper)
-
-    const onContextLost = (event) => {
-      event.preventDefault()
-      fallback()
-    }
-    canvas.addEventListener('webglcontextlost', onContextLost, false)
-
-    const onMouseMove = (event) => {
-      mouse.targetX = (event.clientX / window.innerWidth - 0.5) * CONFIG.camera.parallaxPercent
-      mouse.targetY = (event.clientY / window.innerHeight - 0.5) * CONFIG.camera.parallaxPercent
-    }
-    if (!reduced) window.addEventListener('pointermove', onMouseMove, { passive: true })
-
     const render = (time) => {
-      if (!active || document.hidden) {
+      if (!active || document.hidden || !resources) {
         frameId = null
         return
       }
-      const delta = Math.min((time - (lastTime ?? time)) / 1000, 0.05)
-      lastTime = time
-      elapsed += delta * 1000
-      const seconds = elapsed / 1000
-      if (!reduced) {
-        mouse.x += (mouse.targetX - mouse.x) * CONFIG.motion.mouseSmoothing
-        mouse.y += (mouse.targetY - mouse.y) * CONFIG.motion.mouseSmoothing
-        camera.position.x = CONFIG.camera.islandOffsetX + Math.sin(seconds * Math.PI * 2 / (CONFIG.motion.cameraPeriod / 1000)) * 0.38 + mouse.x * 10
-        camera.position.z = CONFIG.camera.distance + Math.cos(seconds * Math.PI * 2 / (CONFIG.motion.cameraPeriod / 1000)) * 0.18
-        camera.position.y = CONFIG.camera.height + mouse.y * 6
-        island.rotation.y = mouse.x * 0.35
-      }
-      camera.lookAt(CONFIG.camera.islandOffsetX, 0, 0)
-      water.material.uniforms.time.value = seconds * CONFIG.water.waveSpeed
-      renderer.render(scene, camera)
+      parallax.x += (targetParallax.x - parallax.x) * CONFIG.motion.smoothing
+      parallax.y += (targetParallax.y - parallax.y) * CONFIG.motion.smoothing
+      resources.render(layout, time, parallax)
       if (wrapper.dataset.scene === 'loading') wrapper.dataset.scene = 'webgl'
       if (!reduced) frameId = requestAnimationFrame(render)
     }
-
+    const startRenderer = () => {
+      if (!image || !active) return
+      try {
+        const weak = window.innerWidth < CONFIG.quality.mobileWidth || (navigator.hardwareConcurrency || 8) <= CONFIG.quality.weakCores
+        resources = createResources(
+          canvas,
+          image,
+          waterBase,
+          weak ? CONFIG.quality.weakDpr : CONFIG.quality.maxDpr,
+          !weak,
+        )
+        resize()
+        resources.render(layout, 0, parallax)
+        wrapper.dataset.scene = 'webgl'
+        if (!reduced) frameId = requestAnimationFrame(render)
+      } catch {
+        setFallback()
+      }
+    }
+    const onContextLost = (event) => {
+      event.preventDefault()
+      setFallback()
+    }
+    const onContextRestored = () => {
+      if (active && wrapper.dataset.scene === 'fallback') startRenderer()
+    }
+    const onMouseMove = (event) => {
+      if (reduced) return
+      targetParallax.x = (event.clientX / window.innerWidth - 0.5) * CONFIG.motion.parallaxPixels
+      targetParallax.y = (event.clientY / window.innerHeight - 0.5) * CONFIG.motion.parallaxPixels
+    }
     const onVisibilityChange = () => {
-      if (!document.hidden && !reduced && frameId === null) {
-        lastTime = null
+      if (!document.hidden && !reduced && resources && frameId === null) {
         frameId = requestAnimationFrame(render)
       }
     }
+    const resizeObserver = new ResizeObserver(resize)
+
+    canvas.addEventListener('webglcontextlost', onContextLost, false)
+    canvas.addEventListener('webglcontextrestored', onContextRestored, false)
     document.addEventListener('visibilitychange', onVisibilityChange)
-    frameId = requestAnimationFrame(render)
+    window.addEventListener('pointermove', onMouseMove, { passive: true })
+    window.addEventListener('resize', resize)
+    resizeObserver.observe(wrapper)
+    image = new Image()
+    image.decoding = 'async'
+    image.onload = () => {
+      waterBase = analyzeImage(image)
+      layout = layoutScene(wrapper)
+      setLayoutStyles(wrapper, layout)
+      startRenderer()
+    }
+    image.onerror = setFallback
+    image.src = islandUrl
 
     return () => {
       active = false
       if (frameId !== null) cancelAnimationFrame(frameId)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      window.removeEventListener('pointermove', onMouseMove)
       resizeObserver.disconnect()
       canvas.removeEventListener('webglcontextlost', onContextLost)
-      disposeScene(scene)
-      renderer.dispose()
-      if (weak) renderer.shadowMap.enabled = false
+      canvas.removeEventListener('webglcontextrestored', onContextRestored)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pointermove', onMouseMove)
+      window.removeEventListener('resize', resize)
+      cleanupResources()
     }
   }, [])
 
   return (
     <div ref={wrapperRef} className="login-scene" data-scene="loading" aria-hidden="true">
       <canvas ref={canvasRef} />
+      <img className="login-scene-image" src={islandUrl} alt="" />
     </div>
   )
 }

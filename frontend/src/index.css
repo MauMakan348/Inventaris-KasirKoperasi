@@ -16,6 +16,9 @@
   --meadow-grass: #98b276;
   --meadow-grass-deep: #6f915d;
   --meadow-sky: #dce8d2;
+  --login-water-sky: #19a7f0;
+  --login-water-deep: #0f86d8;
+  --login-sky: #eaf7e9;
   --radius: 10px;
   --shadow: 0 10px 24px rgba(70, 24, 24, 0.08);
 
@@ -94,7 +97,7 @@ a {
   padding: 1.5rem;
   padding-left: clamp(24px, 6vw, 96px);
   overflow: hidden;
-  background: linear-gradient(180deg, #91d8f5 0%, #eaf7e9 55%, #19a7f0 100%);
+  background: linear-gradient(180deg, var(--login-sky) 0%, var(--login-sky) 55%, var(--login-water-sky) 100%);
 }
 
 .auth-page::before {
@@ -113,7 +116,7 @@ a {
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(180deg, #91d8f5 0%, #eaf7e9 55%, #19a7f0 100%);
+  background: linear-gradient(180deg, var(--login-sky) 0%, var(--login-sky) 55%, var(--login-water-sky) 100%);
   transition: opacity 320ms ease;
 }
 
@@ -123,17 +126,36 @@ a {
 }
 
 .login-scene[data-scene='fallback'] {
-  background-image:
-    var(--login-scene-fallback),
-    linear-gradient(180deg, #91d8f5 0%, #eaf7e9 55%, #19a7f0 100%);
-  background-position: center;
-  background-size: cover;
+  background: linear-gradient(180deg, var(--login-sky) 0%, var(--login-sky) 55%, var(--login-water-deep) 100%);
 }
 
 .login-scene canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.login-scene-image {
+  position: absolute;
+  z-index: 1;
+  left: var(--login-image-left);
+  top: var(--login-image-top);
+  width: var(--login-image-width);
+  height: var(--login-image-height);
+  object-fit: fill;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 72%, transparent 100%);
+  transition: opacity 320ms ease;
+}
+
+.login-scene[data-scene='fallback'] .login-scene-image {
+  opacity: 1;
 }
 
 .auth-card {
@@ -481,10 +503,18 @@ a {
     background: var(--bg);
     opacity: 0.58;
   }
+
+  .login-scene {
+    opacity: 0.58;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .login-scene {
+    transition: none;
+  }
+
+  .login-scene-image {
     transition: none;
   }
 }
