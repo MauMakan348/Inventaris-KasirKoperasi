@@ -102,7 +102,16 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 - [x] Unggah gambar diuji dengan `Storage::fake`: unggah valid (jpg/png/webp), tipe salah, SVG menyamar, ukuran lebih dari 2 MB, 401/403/404, ganti/hapus menghapus berkas, dan `image_url` pada daftar/detail. (`ItemImageTest`; 12 tes)
 - [x] Hapus barang diuji: arsip stok 0 dan hapus gambar, tolak stok > 0, sembunyi dari daftar/detail/stok/checkout, struk dan laporan tetap terbaca, SKU dipakai ulang, 401/403/404, hapus dua kali 404, ledger tidak berubah. (`ItemDeleteTest`; 7 tes, seluruh suite 114 tes lulus)
 
-## 10. Review Findings
+## 10. LoginScene 18A
+
+- [x] `three@0.187.0` dipin tanpa caret dan dimuat hanya dalam chunk lazy.
+- [x] Adegan membutuhkan WebGL; tanpa WebGL atau context loss memakai fallback
+  gambar opsional atau gradasi CSS.
+- [x] Kualitas rendah memakai DPR 1 dan tanpa bayangan pada perangkat lemah/mobile.
+- [x] Chunk adegan lebih besar daripada bundel awal: awal 126.06 kB gzip JS dan
+  4.67 kB gzip CSS; `LoginScene` 137.94 kB gzip. Trade-off dilaporkan.
+
+## 11. Review Findings
 
 | ID | File/Bagian | Temuan | Tingkat | Rekomendasi | Status |
 |---|---|---|---|---|---|
@@ -119,7 +128,7 @@ konkurensi. Kotak hanya dicentang jika ada rujukan.
 Tidak ditemukan temuan Critical atau High. Tidak ada perubahan kode aplikasi
 diperlukan pada Fase 15.
 
-## 11. Review Summary
+## 12. Review Summary
 
 - **Status:** Approved with Changes
 - **Jumlah temuan Critical:** 0

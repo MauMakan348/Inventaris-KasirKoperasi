@@ -237,6 +237,31 @@
 - [x] Perbarui bukti screenshot, dokumentasi desain, dan struktur frontend.
 - [x] Jalankan lint, build, E2E dua kali pada `smart_koperasi_e2e`, dan rebuild image.
 
+## Fase 18. Halaman Login dengan Adegan 3D Pulau dan Balapan Kuda
+
+### 18A. Fondasi adegan
+- [x] Inventarisasi: versi React dan Vite, struktur halaman login, ukuran bundel awal (gzip), uji E2E login yang bergantung pada tata letak.
+- [x] Tambah satu dependensi `three` (versi persis, bukan rentang), `npm audit` tanpa temuan tinggi; tanpa dependensi lain.
+- [x] Tata letak login: form di sisi kiri, adegan di kanan dan tengah, responsif (ponsel: form di tengah, adegan diredupkan).
+- [x] Komponen adegan dimuat lazy (three tidak masuk bundel awal), tampil bertahap setelah siap.
+- [x] Pulau low-poly dari kode mengikuti referensi: bentuk organik, lapisan tanah dan rumput, pantai pasir, tebing batu.
+- [x] Lintasan loop tertutup (batu dan alas pasir) di pulau, dengan kurva yang diekspor untuk kuda pada 18C.
+- [x] Air bergerak (riak, kilau, buih di tepi pantai), langit gradasi, cahaya matahari, bayangan lembut, kabut halus.
+- [x] Kamera sudut isometrik-miring, melayang sangat pelan dan parallax mouse kecil.
+- [x] Cadangan: tanpa WebGL atau context hilang memakai gambar atau gradasi; reduced motion merender satu bingkai; jeda saat tab tidak aktif; pembersihan sumber daya saat dilepas.
+- [x] Uji E2E (tata letak, kanvas, cadangan, tanpa galat konsol), stabil dua run; tangkapan layar.
+- [x] Dokumen: DESIGN.md, ARCHITECTURE.md, README, CODE_REVIEW.md.
+
+### 18B. Alam hidup (setelah 18A ditinjau pemilik)
+- [ ] Pohon, rumput, rumah, sungai dengan air terjun, jembatan, pagar, batu; angin menggoyang pohon dan rumput; daun beterbangan; awan bergerak dengan bayangan; matahari dengan pendar.
+
+### 18C. Balapan tiga kuda
+- [ ] Tiga kuda chibi 3D (warna dan corak berbeda) berlari mengelilingi pulau di lintasan, balapan dengan posisi terdepan bergantian.
+
+### 18D. Penyempurnaan
+- [ ] Elemen tambahan terpilih, penyetelan performa, uji E2E lengkap, bukti, dokumen.
+
+
 ## Definition of Done
 
 Pekerjaan dianggap selesai apabila:

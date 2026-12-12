@@ -90,15 +90,18 @@ KasirKoperasi/
 ├── frontend/                        # React + Vite
 │   ├── src/api/                     # Axios dan seluruh pemanggil API
 │   ├── src/context/                 # AuthContext
-│   ├── src/components/              # Layout, cart, catalog card, alert, route, form, ItemSearchSelect, BouncingBackdrop, MemberMeadow
+│   ├── src/components/              # Layout, cart, catalog card, alert, route, form, ItemSearchSelect, BouncingBackdrop, MemberMeadow, LoginScene
+│   │   ├── LoginScene.jsx            # Three.js scene, fallback, quality and lifecycle
+│   │   └── loginSceneTrack.js        # Deterministic closed track curve exports
 │   ├── src/hooks/                   # useCart, useSubmitGuard, useIdempotencyKey
 │   ├── src/pages/                   # Login, register, POS, katalog, orders, admin
 │   ├── src/utils/                   # checkout, format, images, items, labels, roles, idempotency, bouncingBackdrop
 │   ├── src/assets/bouncing/         # GIF dekoratif admin, disiapkan pemilik
 │   ├── src/assets/member-meadow/    # PNG latar dan kuda anggota, disiapkan pemilik
+│   ├── src/assets/login-scene/       # Fallback login opsional, disiapkan pemilik
 │   ├── src/App.jsx
 │   ├── src/main.jsx
-│   ├── package.json
+│   ├── package.json                  # React, Vite, dan three@0.187.0
 │   └── .env.example
 ├── scripts/concurrency-test.mjs     # bukti HP-02, HP-03, HP-04, HP-08
 ├── e2e/                              # Playwright UI tests, isolated runner
