@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { parseApiError } from '../api/errors'
 import FormField from '../components/FormField'
 import { useAuth } from '../context/useAuth'
 import { homePathForRole } from '../utils/roles'
+
+const LoginScene = lazy(() => import('../components/LoginScene'))
 
 function safeRedirect(candidate) {
   return typeof candidate === 'string' && candidate.startsWith('/') && !candidate.startsWith('//')
@@ -52,6 +54,9 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
+      <Suspense fallback={<div className="login-scene" data-scene="loading" aria-hidden="true" />}>
+        <LoginScene />
+      </Suspense>
       <div className="auth-card">
         <p className="auth-eyebrow">Kudakan Koperasi</p>
         <h1>Masuk</h1>
