@@ -9,6 +9,9 @@ test.describe('login 3D scene', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
     testInfo._sceneErrors = errors
   })
 
