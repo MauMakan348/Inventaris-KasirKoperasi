@@ -52,7 +52,7 @@ merek. Jangan memakai `--primary` untuk pesan sukses atau gagal.
 |---|---|---|
 | Tombol utama | `.btn.btn-primary` | Latar `--primary`, teks `--primary-contrast`, hover `--primary-dark` |
 | Tombol sekunder | `.btn.btn-ghost` | Latar transparan, garis `--border`; di header merah menjadi latar putih dengan teks `--primary` |
-| Kartu auth | `.auth-card` | `--surface`, garis `--border`, radius, shadow, lebar maksimum 26rem |
+| Kartu auth | `.auth-card` | `--surface`, garis `--border`, radius, shadow, lebar maksimum 420px |
 | Badge role | `.role-badge` | Huruf kapital; di header memakai latar putih transparan dan teks putih |
 | Pesan gagal | `.alert-error` | Teks `--danger`, latar `--danger-soft`, garis kiri `--danger` |
 | Pesan sukses | `.alert-success` | Teks `--success`, latar `--success-soft`, garis `--success-border` |
@@ -119,13 +119,16 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 7. Otorisasi tetap diperiksa server pada setiap endpoint; UI tidak pernah menjadi
    penentu hak akses.
 8. `LoginScene` dimuat lazy di belakang form. Desktop menempatkan kartu di kiri
-   dengan lebar maksimum 420 px; adegan menempati viewport dan pusat pulau
-   bergeser ke kanan. Layar di bawah 768 px memusatkan kartu dan meredupkan adegan.
-9. Adegan 18A memakai `three` langsung, satu renderer, konfigurasi terpusat,
-   kualitas normal atau rendah, fallback gambar/gradasi, dan `prefers-reduced-motion`
-   tanpa loop. `data-scene` bernilai `loading`, `webgl`, atau `fallback`.
-10. Konfigurasi 18A mencakup warna laut/tanah, radius pulau, seed deterministik,
-    kualitas DPR/bayangan, kamera, air, lintasan, serta gerak kamera/parallax.
+   dengan lebar maksimum 420 px; gambar pulau dirapatkan ke kanan dan dipusatkan
+   vertikal. Skala menjaga jarak daratan minimal 24 px dari kartu dan 16 px dari
+   tepi kanan viewport. Layar di bawah 768 px memusatkan kartu dan meredupkan adegan.
+9. Adegan 18A memakai satu kanvas WebGL langsung dan satu kuad layar penuh.
+   Tekstur `island.jpeg` dirender dengan shader air dan vegetasi, tanpa library
+   3D. Fallback memakai gambar yang sama pada posisi dan skala yang sama.
+10. Konfigurasi 18A mencakup bbox daratan hasil analisis warna, feather,
+    DPR, warna air, riak, kilau, buih, tint vegetasi, angin, dan paralaks.
+    Reduced motion membuat satu bingkai; `data-scene` bernilai `loading`,
+    `webgl`, atau `fallback`.
 
 ## 9. Kartu katalog anggota
 
@@ -203,4 +206,4 @@ Beranda per role: ADMIN `/admin/items`, CASHIER `/pos`, MEMBER `/catalog`.
 | Fase 16 | Panel form barang menggulir ke viewport dan memfokuskan isian pertama setelah Tambah atau Ubah, tanpa menggeser halaman bila panel sudah terlihat penuh. |
 | Fase 17 | Panel anggota mendapat `MemberMeadow` dari aset lokal pemilik. Satu loop `requestAnimationFrame` mengelola state idle/jalan/salto, kedalaman mengikuti posisi kaki, anchor memakai margin transparan bawah 64/512 gambar, dan hanya role MEMBER merender layer fixed di belakang konten. |
 | Fase 17 | Konfigurasi meadow terpusat di `MemberMeadow.jsx`: 13 kuda, tinggi desktop 72–112 px dan mobile 56–86 px, skala kedalaman 0,7–1,15, area rumput 24–91% desktop dan 28–92% mobile, idle 2–8 detik, jalan berbasis hop dengan panjang dasar 0,4 tinggi kuda tampil dan variasi ±15%, 2–8 hop sesuai jarak, durasi hop 220–320 ms, amplitudo hop awal/akhir 0,6, salto 0,5 tinggi kuda selama 1200 ms, salto pertama 5 detik lalu tiap 10 detik. Reduced motion menonaktifkan gerak; cetak menyembunyikan meadow. |
-| Fase 18A | Login memakai `LoginScene` lazy dengan `three@0.187.0`, pulau prosedural deterministik, lintasan ekspor untuk tahap berikutnya, air shader, cahaya/kabut, kualitas rendah otomatis, fallback WebGL, reduced-motion satu bingkai, dan pembersihan renderer. Pohon, rumah, jembatan, sungai, dan kuda sengaja belum dibuat. |
+| Fase 18A revisi 2.5D | Pendekatan three.js dibatalkan. `LoginScene` lazy memakai `island.jpeg`, WebGL langsung dengan kuad dan shader air/vegetasi, bbox daratan hasil analisis warna, fallback statis, kualitas rendah otomatis, reduced-motion satu bingkai, dan pembersihan sumber daya. |

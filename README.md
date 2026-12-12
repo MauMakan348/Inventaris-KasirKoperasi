@@ -8,10 +8,10 @@ Aset dekorasi padang rumput anggota berada di `frontend/src/assets/member-meadow
 Implementasi `MemberMeadow` hanya aktif pada role `MEMBER`; aset tersebut tidak
 diubah, dikompres, atau diganti nama.
 
-Adegan login 3D berada di `frontend/src/components/LoginScene.jsx` dan memakai
-`three@0.187.0` sebagai satu-satunya dependensi tambahan. Fallback opsional
-diletakkan di `frontend/src/assets/login-scene/`; referensi visual berada di
-`markdown/reference/` bila tersedia.
+Adegan login 2.5D berada di `frontend/src/components/LoginScene.jsx`. Renderer
+WebGL langsung memakai `frontend/src/assets/login-scene/island.jpeg`, dengan
+referensi sumber di `markdown/reference/island-reference.jpeg`. Tanpa WebGL,
+adegan memakai gambar yang sama sebagai cadangan statis.
 
 ## Dokumen konteks
 
