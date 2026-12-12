@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from '../support/api.js'
+import { getGlobalTokens } from '../support/globalAuth.js'
 import { installSession } from '../support/session.js'
 
 test('mobile login screenshot', async ({ page }) => {
@@ -9,19 +9,15 @@ test('mobile login screenshot', async ({ page }) => {
 })
 
 test('mobile catalog and cashier screenshots', async ({ context, page }) => {
-  const password = process.env.E2E_PASSWORD
-  const member = await login('member2@example.test', password)
-  await installSession(context, member.token)
+  const tokens = await getGlobalTokens()
+  await page.goto('/login')
+  await page.evaluate((token) => sessionStorage.setItem('koperasi_token', token), tokens.member)
   await page.goto('/catalog')
   await expect(page.getByRole('heading', { name: 'Keranjang' })).toBeVisible()
   await expect(page.locator('.catalog-card').first()).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/mobile-02-catalog.png', fullPage: true })
 
-  const cashier = await login('cashier2@example.test', password)
-  await context.addInitScript(
-    ({ key, value }) => sessionStorage.setItem(key, value),
-    { key: 'koperasi_token', value: cashier.token },
-  )
+  await page.evaluate((token) => sessionStorage.setItem('koperasi_token', token), tokens.cashier)
   await page.goto('/pos')
   await expect(page.getByRole('heading', { name: 'Keranjang' })).toBeVisible()
   await page.screenshot({ path: '../evidence/screenshots/mobile-03-pos.png', fullPage: true })

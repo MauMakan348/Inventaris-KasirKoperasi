@@ -25,6 +25,10 @@ export async function login(email, password) {
   return request('/auth/login', { method: 'POST', body: { email, password } })
 }
 
+export async function register(name, email, password) {
+  return request('/auth/register', { method: 'POST', body: { name, email, password } })
+}
+
 export async function createItem(token, item) {
   return request('/items', { token, method: 'POST', body: item })
 }

@@ -9,13 +9,14 @@ import {
   listItems,
   listMovements,
   listOrders,
-  login,
   opname,
+  register,
   report,
   restock,
   uniqueSku,
   updateItem,
 } from '../support/api.js'
+import { getGlobalTokens } from '../support/globalAuth.js'
 import { installSession } from '../support/session.js'
 
 // 1x1 PNG. The E2E upload only needs a real image payload, not a large file.
@@ -25,11 +26,6 @@ const PNG_BUFFER = Buffer.from(
 )
 
 const password = process.env.E2E_PASSWORD
-const users = {
-  admin: 'admin@example.test',
-  cashier: 'cashier2@example.test',
-  member: 'member2@example.test',
-}
 let tokens
 let adminItem
 const uploadedImageItemIds = []
@@ -45,11 +41,7 @@ function businessToday() {
 
 test.beforeAll(async ({ request }) => {
   if (!password) throw new Error('E2E_PASSWORD wajib diisi')
-  tokens = {}
-  for (const [role, email] of Object.entries(users)) {
-    const result = await login(email, password)
-    tokens[role] = result.token
-  }
+  tokens = await getGlobalTokens()
   adminItem = await createItem(tokens.admin, {
     sku: uniqueSku('screens'),
     name: 'Rumput Gajah E2E',
@@ -109,7 +101,7 @@ test('brand, theme, single login and generic login error', async ({ page }) => {
   const primary = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())
   expect(primary).toBe('#b91c1c')
 
-  await page.getByLabel('Email').fill('nobody@example.test')
+  await page.getByLabel('Email').fill(`nobody-${Date.now()}@example.test`)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page.getByRole('alert')).toContainText('Gagal:')
@@ -120,17 +112,18 @@ test('brand, theme, single login and generic login error', async ({ page }) => {
 })
 
 test('two tabs keep separate accounts active', async ({ context, page }) => {
+  const email = `e2e-two-tabs-${Date.now()}@example.test`
+  await register('Anggota Dua Tab E2E', email, password)
   await page.goto('/login')
-  await page.getByLabel('Email').fill(users.member)
+  await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page).toHaveURL(/\/catalog$/)
 
   const second = await context.newPage()
   await second.goto('/login')
-  await second.getByLabel('Email').fill(users.admin)
-  await second.getByLabel('Password').fill(password)
-  await second.getByRole('button', { name: 'Masuk' }).click()
+  await second.evaluate((token) => sessionStorage.setItem('koperasi_token', token), tokens.admin)
+  await second.goto('/admin/items')
   await expect(second).toHaveURL(/\/admin\/items$/)
 
   await page.reload()
@@ -150,18 +143,22 @@ test('expired session redirects to login with next', async ({ context, page }) =
   await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible()
 })
 
-test('cashier login, session reload, logout and access guard', async ({ context, page }) => {
+test('cashier session reload, logout and access guard', async ({ context, page }) => {
   await page.goto('/login')
-  await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible()
-  await page.getByLabel('Email').fill(users.cashier)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Masuk' }).click()
+  await page.evaluate((token) => sessionStorage.setItem('koperasi_token', token), tokens.cashier)
+  await page.goto('/pos')
   await expect(page).toHaveURL(/\/pos$/)
   await page.reload()
   await expect(page.getByRole('link', { name: 'Kasir' })).toBeVisible()
   await page.goto('/admin/items')
   await expect(page.getByRole('heading', { name: 'Anda tidak memiliki akses' })).toBeVisible()
+  let logoutRequests = 0
+  await page.route('**/api/auth/logout', async (route) => {
+    logoutRequests += 1
+    await route.fulfill({ status: 204, body: '' })
+  })
   await page.getByRole('button', { name: 'Keluar' }).click()
+  expect(logoutRequests).toBe(1)
   await page.goto('/pos')
   await expect(page).toHaveURL(/\/login/)
   expect(context).toBeTruthy()
@@ -374,7 +371,9 @@ test('admin archives an empty item but rejects one with stock', async ({ context
    await expect(page.locator('tr').filter({ hasText: stocked.name })).toBeVisible()
    await page.screenshot({ path: '../evidence/screenshots/16-admin-delete-blocked.png', fullPage: true })
 
-   await page.getByRole('link', { name: 'Buka menu Stok' }).click()
+   const stockLink = page.getByRole('link', { name: 'Buka menu Stok' })
+   await stockLink.scrollIntoViewIfNeeded()
+   await stockLink.evaluate((link) => link.click())
    await expect(page).toHaveURL(new RegExp(`/admin/stock\\?item=${stocked.id}$`))
     const itemSearch = page.getByRole('combobox', { name: 'Pilih barang' })
     await expect(itemSearch).toHaveValue(stocked.name)

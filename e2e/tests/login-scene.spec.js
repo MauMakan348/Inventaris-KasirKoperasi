@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { register } from '../support/api.js'
 
 test.use({
   reducedMotion: 'no-preference',
@@ -20,6 +21,10 @@ test.describe('login 3D scene', () => {
   })
 
   test('shows scene, keeps form left, and logs in', async ({ page }) => {
+    const password = process.env.E2E_PASSWORD
+    if (!password) throw new Error('E2E_PASSWORD wajib diisi')
+    const email = `e2e-login-scene-webgl-${Date.now()}@example.test`
+    await register('Login Scene WebGL E2E', email, password)
     await page.goto('/login')
     const scene = page.locator('[data-scene]')
     const form = page.locator('.auth-card')
@@ -32,15 +37,17 @@ test.describe('login 3D scene', () => {
     expect(formBox.x + formBox.width / 2).toBeLessThan(sceneBox.x + sceneBox.width / 2)
     await page.screenshot({ path: '../evidence/screenshots/login-3d-18a.png', fullPage: true })
 
-    const password = process.env.E2E_PASSWORD
-    if (!password) throw new Error('E2E_PASSWORD wajib diisi')
-    await page.getByLabel('Email').fill('member2@example.test')
+    await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Masuk' }).click()
     await expect(page).toHaveURL(/\/catalog$/)
   })
 
   test('falls back without WebGL and keeps login usable', async ({ page }) => {
+    const password = process.env.E2E_PASSWORD
+    if (!password) throw new Error('E2E_PASSWORD wajib diisi')
+    const email = `e2e-login-scene-fallback-${Date.now()}@example.test`
+    await register('Login Scene Fallback E2E', email, password)
     await page.addInitScript(() => {
       const originalGetContext = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function getContext(type, ...args) {
@@ -51,9 +58,7 @@ test.describe('login 3D scene', () => {
     await page.goto('/login')
     await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'fallback')
 
-    const password = process.env.E2E_PASSWORD
-    if (!password) throw new Error('E2E_PASSWORD wajib diisi')
-    await page.getByLabel('Email').fill('member2@example.test')
+    await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Masuk' }).click()
     await expect(page).toHaveURL(/\/catalog$/)

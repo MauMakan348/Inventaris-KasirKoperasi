@@ -139,6 +139,14 @@ token di `localStorage` atau cookie.
 
 Otorisasi tetap diperiksa server pada setiap endpoint.
 
+## Uji E2E
+
+Jalankan suite dengan `E2E_DATABASE=smart_koperasi_e2e`; runner tidak menyentuh
+database dev. Login UI memakai satu email baru untuk satu tes. Token akun seeder
+dicache satu kali per run untuk kebutuhan API global, sehingga setiap kombinasi
+email/IP tetap berada di bawah pembatas login produksi. Tes tidak menunggu
+pembatas pulih dan tidak mengubah batasnya.
+
 ## Gambar barang
 
 Admin dapat mengunggah gambar dari menu `Kelola Barang`, baik saat menambah

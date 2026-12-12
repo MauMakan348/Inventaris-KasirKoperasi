@@ -1,19 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { login } from '../support/api.js'
+import { getGlobalTokens } from '../support/globalAuth.js'
 import { installSession } from '../support/session.js'
 
 test.describe('member meadow', () => {
   test.use({ reducedMotion: 'no-preference' })
 
   test('renders only for members and animates horse states', async ({ context, page }) => {
-    const password = process.env.E2E_PASSWORD
-    if (!password) throw new Error('E2E_PASSWORD wajib diisi')
+    const tokens = await getGlobalTokens()
 
-    const member = await login('member2@example.test', password)
-    const cashier = await login('cashier2@example.test', password)
-    const admin = await login('admin@example.test', password)
-
-    await installSession(context, member.token)
+    await installSession(context, tokens.member)
     await page.goto('/catalog')
     const meadow = page.locator('[data-meadow]')
     await expect(meadow).toHaveAttribute('aria-hidden', 'true')
@@ -67,21 +62,18 @@ test.describe('member meadow', () => {
 
     await page.screenshot({ path: '../evidence/screenshots/19-member-meadow.png', fullPage: true })
 
-    await installSession(context, cashier.token)
+    await installSession(context, tokens.cashier)
     await page.goto('/pos')
     await expect(page.locator('[data-meadow]')).toHaveCount(0)
 
-    await installSession(context, admin.token)
+    await installSession(context, tokens.admin)
     await page.goto('/admin/items')
     await expect(page.locator('[data-meadow]')).toHaveCount(0)
   })
 
   test('runs one salto at a time and leaves reduced motion still', async ({ context, page }) => {
-    const password = process.env.E2E_PASSWORD
-    if (!password) throw new Error('E2E_PASSWORD wajib diisi')
-
-    const member = await login('member2@example.test', password)
-    await installSession(context, member.token)
+    const tokens = await getGlobalTokens()
+    await installSession(context, tokens.member)
     await page.goto('/catalog')
     const meadow = page.locator('[data-meadow]')
     await expect(meadow.locator('[data-horse][data-state="salto"]')).toHaveCount(0)
