@@ -252,26 +252,29 @@
 - [x] Perbarui DESIGN.md, ARCHITECTURE.md, README, dan log perubahan desain.
 - [ ] Verifikasi manual: kesan "hidup", keterbacaan konten, performa di laptop dan ponsel.
 
-## Fase 18 (revisi 2.5D). Halaman Login dengan Latar Pulau Hidup dan Balapan Kuda
 
-Pendekatan 3D (three.js) dibatalkan; seluruh pekerjaan 3D lama dianggap
-dibatalkan dan diganti pulau dari gambar referensi dengan lapisan animasi.
 
-### 18A. Fondasi 2.5D
-- [x] Hapus dependensi `three` dan kode pulau 3D; pertahankan tata letak, cadangan, reduced motion, jeda tab, `data-scene`.
-- [x] Gambar pulau dipasang di `frontend/src/assets/login-scene/`, diskalakan dan condong ke kanan sehingga tidak tertutup form pada 1280x720, 1366x768, 1536x864, 1920x1080, dan ultrawide.
-- [x] Renderer WebGL langsung (kuad layar penuh): air bergerak dan berkilau, tepi gambar menyatu ke air, pohon dan rumput bergoyang tertiup angin pada area hijau, titik tambat efek untuk tahap berikutnya.
-- [x] Bukti fidelitas warna: tanpa efek, hasil render sama dengan gambar asli.
-- [x] Cadangan statis tanpa WebGL, uji E2E stabil dua run, tangkapan layar, dokumen.
+### 18A. Fondasi adegan
+- [x] Inventarisasi: versi React dan Vite, struktur halaman login, ukuran bundel awal (gzip), uji E2E login yang bergantung pada tata letak.
+- [x] Tambah satu dependensi `three` (versi persis, bukan rentang), `npm audit` tanpa temuan tinggi; tanpa dependensi lain.
+- [x] Tata letak login: form di sisi kiri, adegan di kanan dan tengah, responsif (ponsel: form di tengah, adegan diredupkan).
+- [x] Komponen adegan dimuat lazy (three tidak masuk bundel awal), tampil bertahap setelah siap.
+- [x] Pulau low-poly dari kode mengikuti referensi: bentuk organik, lapisan tanah dan rumput, pantai pasir, tebing batu.
+- [x] Lintasan loop tertutup (batu dan alas pasir) di pulau, dengan kurva yang diekspor untuk kuda pada 18C.
+- [x] Air bergerak (riak, kilau, buih di tepi pantai), langit gradasi, cahaya matahari, bayangan lembut, kabut halus.
+- [x] Kamera sudut isometrik-miring, melayang sangat pelan dan parallax mouse kecil.
+- [x] Cadangan: tanpa WebGL atau context hilang memakai gambar atau gradasi; reduced motion merender satu bingkai; jeda saat tab tidak aktif; pembersihan sumber daya saat dilepas.
+- [x] Uji E2E (tata letak, kanvas, cadangan, tanpa galat konsol), stabil dua run; tangkapan layar.
+- [x] Dokumen: DESIGN.md, ARCHITECTURE.md, README, CODE_REVIEW.md.
 
-### 18B. Atmosfer
-- [ ] Awan bergerak, daun beterbangan, sinar matahari, paralaks mouse, siklus siang ke senja sangat pelan.
+### 18B. Alam hidup (setelah 18A ditinjau pemilik)
+- [ ] Pohon, rumput, rumah, sungai dengan air terjun, jembatan, pagar, batu; angin menggoyang pohon dan rumput; daun beterbangan; awan bergerak dengan bayangan; matahari dengan pendar.
 
 ### 18C. Balapan tiga kuda
-- [ ] Ekstraksi sprite dari referensi (latar transparan), tiga rekolor, lintasan dilacak pada gambar dengan overlay debug, balapan dengan posisi bergantian, bayangan, debu dari kaki.
+- [ ] Tiga kuda chibi 3D (warna dan corak berbeda) berlari mengelilingi pulau di lintasan, balapan dengan posisi terdepan bergantian.
 
 ### 18D. Penyempurnaan
-- [ ] Gerbang start dan finish, bendera berkibar, penyetelan performa, uji E2E lengkap, bukti, dokumen.
+- [ ] Elemen tambahan terpilih, penyetelan performa, uji E2E lengkap, bukti, dokumen.
 
 ## Definition of Done
 

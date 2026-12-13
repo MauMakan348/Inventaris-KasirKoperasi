@@ -380,7 +380,7 @@ a {
   width: 200px;
   height: 200px;
   object-fit: cover;
-  opacity: 0.32;
+  opacity: 0.85;
   pointer-events: none;
   user-select: none;
 }

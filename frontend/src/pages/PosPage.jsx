@@ -246,7 +246,7 @@ export default function PosPage() {
           onNewTransaction={() => setSuccess(null)}
         />
       ) : (
-        <section className="panel">
+        <section className="panel cart-panel-sticky">
           <div className="panel-head">
             <h2>Keranjang</h2>
             <span className="muted-text">{lineCount} baris</span>

@@ -36,36 +36,40 @@ export default function AppLayout() {
   }
 
   return (
-    <div className={`app-shell${user.role === 'MEMBER' ? ' app-shell-member' : ''}`}>
+    <div className={`app-shell${user.role === 'MEMBER' || user.role === 'CASHIER' ? ' app-shell-member' : ''}`}>
       {user.role === 'ADMIN' && <BouncingBackdrop />}
-      {user.role === 'MEMBER' && <MemberMeadow />}
-      <header className="app-header">
-        <Link className="brand" to={homePathForRole(user.role)}>
-          <img className="brand-logo" src="/logo.png" alt="" aria-hidden="true" />
-          <span>Kudakan Koperasi</span>
-        </Link>
-        <div className="user-box">
-          <span className="user-name">{user.name}</span>
-          <span className={`role-badge role-${user.role.toLowerCase()}`}>
-            {ROLE_LABELS[user.role] || user.role}
-          </span>
-          <button className="btn btn-ghost" type="button" onClick={handleLogout} disabled={loggingOut}>
-            {loggingOut ? 'Keluar...' : 'Keluar'}
-          </button>
-        </div>
-      </header>
+      {(user.role === 'MEMBER' || user.role === 'CASHIER') && (
+        <MemberMeadow variant={user.role === 'CASHIER' ? 'people' : 'horse'} />
+      )}
+      <div className="app-chrome">
+        <header className="app-header">
+          <Link className="brand" to={homePathForRole(user.role)}>
+            <img className="brand-logo" src="/logo.png" alt="" aria-hidden="true" />
+            <span>Kudakan Koperasi</span>
+          </Link>
+          <div className="user-box">
+            <span className="user-name">{user.name}</span>
+            <span className={`role-badge role-${user.role.toLowerCase()}`}>
+              {ROLE_LABELS[user.role] || user.role}
+            </span>
+            <button className="btn btn-ghost" type="button" onClick={handleLogout} disabled={loggingOut}>
+              {loggingOut ? 'Keluar...' : 'Keluar'}
+            </button>
+          </div>
+        </header>
 
-      <nav className="app-nav" aria-label="Navigasi utama">
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) => (isActive ? 'nav-link nav-link-active' : 'nav-link')}
-          >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+        <nav className="app-nav" aria-label="Navigasi utama">
+          {items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => (isActive ? 'nav-link nav-link-active' : 'nav-link')}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
 
       <main className="app-content">
         <Outlet />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { parseApiError } from '../api/errors'
 import {
@@ -16,6 +16,7 @@ import Loading from '../components/Loading'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { formatRupiah } from '../utils/format'
 import { buildImageUrl } from '../utils/images'
+import { filterItemsBySearch } from '../utils/items'
 
 const EMPTY_FORM = { sku: '', name: '', price: '', stock: '' }
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -32,6 +33,7 @@ export default function AdminItemsPage() {
   const [successMessage, setSuccessMessage] = useState('')
   const [warningMessage, setWarningMessage] = useState('')
   const [deleteError, setDeleteError] = useState(null)
+  const [search, setSearch] = useState('')
 
   const [formMode, setFormMode] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
@@ -52,6 +54,7 @@ export default function AdminItemsPage() {
 
   const editingId = editingItem?.id ?? null
   const isEditing = formMode === 'edit'
+  const filteredItems = useMemo(() => filterItemsBySearch(items, search), [items, search])
 
   const loadItems = useCallback(async () => {
     try {
@@ -556,8 +559,24 @@ export default function AdminItemsPage() {
         {!loading && !error && items.length === 0 && <p className="muted-text">Belum ada barang.</p>}
 
         {!loading && !error && items.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
+          <>
+            <label className="sr-only" htmlFor="admin-items-search">
+              Cari barang
+            </label>
+            <input
+              id="admin-items-search"
+              className="search-input"
+              type="search"
+              placeholder="Cari nama atau SKU"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+
+            {filteredItems.length === 0 ? (
+              <p className="muted-text">Tidak ada barang yang cocok.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data-table">
               <thead>
                 <tr>
                   <th scope="col">Gambar</th>
@@ -571,7 +590,7 @@ export default function AdminItemsPage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => {
+                {filteredItems.map((item) => {
                   const thumbnail = buildImageUrl(item.image_url)
 
                   return (
@@ -610,8 +629,10 @@ export default function AdminItemsPage() {
                   )
                 })}
               </tbody>
-            </table>
-          </div>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

@@ -49,6 +49,16 @@ const HORSES = Object.entries(
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([, src]) => src)
 
+const PEOPLE = Object.entries(
+  import.meta.glob('../assets/cashier-meadow/people/*.{png,jpg,jpeg,webp}', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([, src]) => src)
+
 const BACKGROUND = Object.values(
   import.meta.glob('../assets/member-meadow/*.png', {
     eager: true,
@@ -146,7 +156,8 @@ function nextTarget(horse, viewport) {
   horse.facing = targetX >= horse.x ? 'right' : 'left'
 }
 
-export default function MemberMeadow() {
+export default function MemberMeadow({ variant = 'horse' }) {
+  const sprites = variant === 'people' ? PEOPLE : HORSES
   const horseRefs = useRef([])
   const shadowRefs = useRef([])
   const horsesRef = useRef([])
@@ -156,7 +167,7 @@ export default function MemberMeadow() {
   const nextSaltoRef = useRef(CONFIG.firstSalto)
   const previousSaltoRef = useRef(-1)
   const viewportRef = useRef({ width: window.innerWidth, height: window.innerHeight })
-  const [imagesReady, setImagesReady] = useState(HORSES.length === 0)
+  const [imagesReady, setImagesReady] = useState(sprites.length === 0)
 
   useEffect(() => {
     const viewport = viewportRef.current
@@ -166,9 +177,9 @@ export default function MemberMeadow() {
       (_, index) => createHorse(index, viewport, deterministic),
     )
 
-    if (HORSES.length > 0) {
+    if (sprites.length > 0) {
       Promise.all(
-        HORSES.map(
+        sprites.map(
           (src) =>
             new Promise((resolve) => {
               const image = new Image()
@@ -348,7 +359,7 @@ export default function MemberMeadow() {
       window.removeEventListener('resize', resize)
       window.cancelAnimationFrame(frameRef.current)
     }
-  }, [])
+  }, [sprites])
 
   return (
     <div
@@ -358,7 +369,7 @@ export default function MemberMeadow() {
       style={BACKGROUND ? { '--meadow-background': `url(${BACKGROUND})` } : undefined}
     >
       <div className="member-meadow-horses">
-        {HORSES.length > 0 &&
+        {sprites.length > 0 &&
           Array.from({ length: CONFIG.horseCount }, (_, index) => (
             <div
               className={`member-meadow-horse${imagesReady ? ' member-meadow-horse-ready' : ''}`}
@@ -373,7 +384,7 @@ export default function MemberMeadow() {
               <span className="member-meadow-horse-facing">
                 <span className="member-meadow-horse-body">
                   <img
-                    src={HORSES[index % HORSES.length]}
+                    src={sprites[index % sprites.length]}
                     alt=""
                     draggable="false"
                     decoding="async"
@@ -384,7 +395,7 @@ export default function MemberMeadow() {
           ))}
       </div>
       <div className="member-meadow-shadows">
-        {HORSES.length > 0 &&
+        {sprites.length > 0 &&
           Array.from({ length: CONFIG.horseCount }, (_, index) => (
             <span
               className="member-meadow-shadow"
